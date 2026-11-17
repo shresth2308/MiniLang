@@ -1,0 +1,20 @@
+{
+  "name": "minilang",
+  "version": "1.0.0",
+  "description": "MiniLang Compiler & Virtual Machine Web IDE - React Version",
+  "type": "module",
+  "scripts": {
+    "dev": "vite react-app",
+    "start": "vite react-app",
+    "build": "vite build react-app",
+    "preview": "vite preview react-app"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^6.4.6"
+  }
+}

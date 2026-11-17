@@ -1,0 +1,13 @@
+# Node & Vite dependencies and builds
+node_modules/
+dist/
+react-app/dist/
+.DS_Store
+
+# C++ Build artifacts
+*.o
+*.dSYM/
+*.exe
+minilang
+nul
+
