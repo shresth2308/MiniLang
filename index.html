@@ -523,10 +523,94 @@ body {
 /* ═══════════════════════════════════════════════════════════════
    TOKENS PANEL
 ═══════════════════════════════════════════════════════════════ */
+.tokens-panel-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.tokens-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-soft);
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+.tokens-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tokens-badge, .tokens-unique-badge {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel-alt);
+  border: 1px solid var(--border-soft);
+  color: var(--text-secondary);
+}
+
+.tokens-unique-badge {
+  color: var(--accent-cyan);
+  background: rgba(125, 207, 255, 0.1);
+  border-color: rgba(125, 207, 255, 0.25);
+}
+
+.token-view-toggle, .ast-view-toggle {
+  display: flex;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.token-toggle-btn, .ast-toggle-btn {
+  padding: 4px 10px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  background: transparent;
+  color: var(--text-secondary);
+  border: none;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.token-toggle-btn.active, .ast-toggle-btn.active {
+  background: var(--bg-active);
+  color: var(--accent-blue);
+}
+
+.tokens-header-bar {
+  display: grid;
+  grid-template-columns: 140px 140px 1fr 70px;
+  padding: 7px 14px;
+  background: var(--bg-panel-alt);
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+}
+
+.tokens-header-bar.stream-mode {
+  grid-template-columns: 50px 1fr 140px;
+}
+
 .tokens-grid {
   flex: 1;
   overflow-y: auto;
-  padding: 12px;
+  padding: 8px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -534,7 +618,7 @@ body {
 
 .token-row {
   display: grid;
-  grid-template-columns: 32px 1fr 110px;
+  grid-template-columns: 40px 1fr 120px;
   align-items: center;
   gap: 8px;
   padding: 5px 10px;
@@ -543,8 +627,44 @@ body {
   font-size: 12px;
   transition: background var(--transition);
   cursor: default;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
 }
 .token-row:hover { background: var(--bg-hover); }
+
+.token-row-unique {
+  display: grid;
+  grid-template-columns: 140px 140px 1fr 70px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  border-bottom: 1px solid var(--border-soft);
+  transition: background var(--transition);
+}
+.token-row-unique:hover { background: var(--bg-hover); }
+
+.token-lines-tag {
+  font-size: 11px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.token-count-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--bg-active);
+  color: var(--accent-orange);
+  text-align: center;
+  display: inline-block;
+  border: 1px solid var(--border);
+  justify-self: start;
+}
 
 .token-line {
   color: var(--text-muted);
@@ -553,7 +673,7 @@ body {
 }
 
 .token-value {
-  font-weight: 500;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -561,10 +681,9 @@ body {
 
 .token-type {
   font-size: 10.5px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.3px;
-  text-align: right;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 /* Token type colors */
@@ -577,7 +696,7 @@ body {
 .tt-eof        { color: var(--token-eof); }
 
 /* ═══════════════════════════════════════════════════════════════
-   AST PANEL & TREE VIEW (ENHANCED)
+   AST PANEL & TREE VIEW (AUTHENTIC TREE STRUCTURE)
 ═══════════════════════════════════════════════════════════════ */
 .ast-panel-container {
   display: flex;
@@ -639,7 +758,7 @@ body {
 .ast-scroll {
   flex: 1;
   overflow: auto;
-  padding: 18px 22px;
+  padding: 18px 24px;
   background: radial-gradient(circle at 10% 10%, rgba(122, 162, 247, 0.03) 0%, transparent 60%);
 }
 
@@ -647,6 +766,7 @@ body {
   font-family: var(--font-mono);
   font-size: 12px;
   min-width: max-content;
+  padding: 4px 0 20px 0;
 }
 
 .ast-node-wrap {
@@ -654,26 +774,26 @@ body {
   flex-direction: column;
   align-items: flex-start;
   position: relative;
-  margin-bottom: 2px;
+  margin: 3px 0;
 }
 
+/* Continuous tree trunk connecting parent to child nodes */
 .ast-children {
   display: flex;
   flex-direction: column;
-  margin-left: 28px;
+  margin-left: 20px;
   position: relative;
-  padding-left: 16px;
-  gap: 8px;
-  margin-top: 4px;
+  padding-left: 24px;
+  gap: 7px;
+  margin-top: 5px;
 }
 
-/* Vertical trunk connector line */
 .ast-children::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 14px;
+  top: -6px;
+  bottom: 15px; /* terminates cleanly at last child branch */
   width: 2px;
   background: var(--border);
   border-radius: 1px;
@@ -682,20 +802,26 @@ body {
 .ast-child {
   position: relative;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: flex-start;
+  gap: 8px;
 }
 
-/* Horizontal branch elbow connector */
+/* Horizontal branch connector connecting trunk to child */
 .ast-child::before {
   content: '';
   position: absolute;
-  left: -16px;
+  left: -24px;
   top: 14px;
-  width: 14px;
+  width: 22px;
   height: 2px;
   background: var(--border);
   border-radius: 1px;
+}
+
+.ast-child:hover::before,
+.ast-child:hover > .ast-children::before {
+  background: var(--accent-blue);
 }
 
 .ast-label {
@@ -705,14 +831,14 @@ body {
   text-transform: uppercase;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
+  height: 20px;
+  padding: 0 6px;
   border-radius: 3px;
   background: var(--bg-active);
   color: var(--text-secondary);
   border: 1px solid var(--border-soft);
-  margin-bottom: 4px;
-  margin-left: 1px;
+  margin-top: 4px;
+  flex-shrink: 0;
 }
 
 .ast-label.lbl-l { color: var(--accent-cyan); background: rgba(125, 207, 255, 0.12); border-color: rgba(125, 207, 255, 0.25); }
@@ -723,36 +849,52 @@ body {
 .ast-label.lbl-init, .ast-label.lbl-val { color: var(--accent-purple); background: rgba(187, 154, 247, 0.12); border-color: rgba(187, 154, 247, 0.25); }
 .ast-label.lbl-stmt { color: var(--text-muted); background: var(--bg-panel-alt); }
 
-/* Node Card */
+/* Node Card — Clean, authentic syntax node (No emojis!) */
 .ast-box {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: var(--radius-md);
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--bg-panel);
   cursor: pointer;
   transition: all var(--transition);
   white-space: nowrap;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 .ast-box:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
   border-color: var(--accent-blue) !important;
 }
 
-.ast-node-icon {
-  font-size: 13px;
-  line-height: 1;
+.ast-node-tag {
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
 }
 
 .ast-kind {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 11.5px;
   letter-spacing: 0.2px;
+}
+
+.ast-text-tree-pre {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-code);
+  white-space: pre;
+  margin: 0;
+  padding: 6px 0;
 }
 
 .ast-detail-badge {
@@ -992,20 +1134,118 @@ body {
 .vm-body {
   flex: 1;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.15fr 1fr 0.95fr;
   gap: 0;
   overflow: hidden;
 }
 
-/* Stack */
-.stack-col {
+.vm-col {
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--border-soft);
   overflow: hidden;
+  border-right: 1px solid var(--border-soft);
+}
+.vm-col:last-child {
+  border-right: none;
+}
+
+.col-count-badge {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--bg-active);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-soft);
+  margin-left: auto;
+}
+
+/* 1. Bytecode Instructions Column */
+.instructions-col {
+  background: var(--bg-surface);
+}
+
+.vm-instr-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.vm-instr-row {
+  display: grid;
+  grid-template-columns: 16px 24px 85px 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  border: 1px solid transparent;
+  transition: all var(--transition);
+}
+.vm-instr-row:hover {
+  background: var(--bg-hover);
+}
+
+.vm-instr-row.current {
+  background: rgba(122, 162, 247, 0.16);
+  border-color: var(--accent-blue);
+  border-left: 3px solid var(--accent-blue);
+}
+
+.vm-instr-row.past {
+  opacity: 0.45;
+}
+
+.vm-instr-ptr {
+  color: var(--accent-blue);
+  font-size: 10px;
+  visibility: hidden;
+  line-height: 1;
+}
+.vm-instr-row.current .vm-instr-ptr {
+  visibility: visible;
+}
+
+.vm-instr-ip {
+  color: var(--text-muted);
+  font-size: 10px;
+  text-align: right;
+  font-weight: 600;
+}
+
+.vm-instr-op {
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.vm-instr-arg {
+  color: var(--text-secondary);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vm-instr-empty {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-style: italic;
+  padding: 24px 10px;
+}
+
+/* 2. Operand Stack Column */
+.stack-col {
+  background: var(--bg-base);
 }
 
 .stack-label-row {
+  display: flex;
+  align-items: center;
   padding: 8px 12px 6px;
   font-size: 11px;
   font-weight: 600;
@@ -1016,15 +1256,53 @@ body {
   flex-shrink: 0;
 }
 
+.stack-visual-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 8px 12px 10px;
+}
+
+.stack-top-badge {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-align: center;
+  color: var(--accent-blue);
+  padding: 2px 0 4px;
+  opacity: 0.85;
+  font-family: var(--font-mono);
+}
+
 .stack-visual {
   flex: 1;
   overflow-y: auto;
-  padding: 10px 12px;
+  padding: 6px 8px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 4px;
+  gap: 5px;
   min-height: 0;
+  border-left: 2px dashed var(--border);
+  border-right: 2px dashed var(--border);
+  border-radius: 4px 4px 0 0;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.stack-base-plate {
+  background: var(--bg-active);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent-blue);
+  border-radius: 0 0 6px 6px;
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 4px 0;
+  letter-spacing: 0.5px;
+  font-family: var(--font-mono);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
 }
 
 .stack-frame {
@@ -1040,27 +1318,49 @@ body {
   font-weight: 600;
   animation: slideIn 0.18s ease;
   position: relative;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
 .stack-frame.top-of-stack {
-  border-color: var(--stack-item);
-  color: var(--stack-item);
-}
-
-.stack-frame.top-of-stack::after {
-  content: '← TOP';
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  color: var(--stack-item);
-  opacity: 0.6;
-  margin-left: auto;
+  border-color: var(--accent-blue);
+  background: rgba(122, 162, 247, 0.12);
+  color: var(--text-primary);
 }
 
 .stack-idx {
   font-size: 10px;
   color: var(--text-muted);
-  min-width: 16px;
+  min-width: 20px;
+}
+
+.stack-val {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.stack-val.val-num { color: var(--accent-orange); }
+.stack-val.val-str { color: var(--accent-green); }
+.stack-val.val-bool { color: var(--accent-purple); }
+
+.stack-type-badge {
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  margin-left: auto;
+}
+
+.stack-top-flag {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--accent-blue);
+  background: rgba(122, 162, 247, 0.2);
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(122, 162, 247, 0.4);
 }
 
 @keyframes slideIn {
@@ -1075,7 +1375,7 @@ body {
 .stack-empty-msg {
   text-align: center;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 11.5px;
   font-style: italic;
   padding: 20px 0;
   margin-top: auto;
@@ -1614,7 +1914,7 @@ body {
 .vm-explain-effect { color: var(--accent-cyan); font-style: italic; }
 
 /* ═══════════════════════════════════════════════════════════════
-   ENHANCED COMPARE CONTAINER & VIVA GUIDE & EXPLAIN MODAL
+   ENHANCED COMPARE CONTAINER & EXPLAIN MODAL
 ═══════════════════════════════════════════════════════════════ */
 .compare-container {
   display: flex;
@@ -1758,222 +2058,6 @@ body {
   color: var(--text-muted);
   max-width: 240px;
   line-height: 1.45;
-}
-
-/* Viva Guide tab styling */
-.viva-scroll {
-  flex: 1;
-  overflow-y: auto;
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.viva-hero {
-  background: linear-gradient(135deg, rgba(122, 162, 247, 0.12) 0%, rgba(187, 154, 247, 0.12) 100%);
-  border: 1px solid rgba(122, 162, 247, 0.3);
-  border-radius: var(--radius-md);
-  padding: 16px 18px;
-}
-
-.viva-hero-badge {
-  display: inline-block;
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--accent-cyan);
-  background: rgba(125, 207, 255, 0.15);
-  padding: 2px 8px;
-  border-radius: 10px;
-  margin-bottom: 8px;
-}
-
-.viva-hero-title {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 6px;
-}
-
-.viva-hero-meta {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  margin-bottom: 12px;
-  line-height: 1.5;
-}
-
-.viva-hero-pitch {
-  font-size: 12px;
-  color: var(--text-primary);
-  line-height: 1.6;
-  background: var(--bg-surface);
-  border-left: 3px solid var(--accent-purple);
-  padding: 8px 12px;
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  margin: 0;
-}
-
-.viva-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.viva-sec-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border-bottom: 1px solid var(--border-soft);
-  padding-bottom: 6px;
-}
-
-.viva-table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
-.viva-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 11.5px;
-  text-align: left;
-}
-
-.viva-table th {
-  background: var(--bg-panel);
-  padding: 8px 12px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-.viva-table td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border-soft);
-  color: var(--text-code);
-  line-height: 1.5;
-}
-
-.viva-table tr:last-child td {
-  border-bottom: none;
-}
-
-.viva-table tr:hover td {
-  background: var(--bg-hover);
-}
-
-.viva-grid-2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.viva-card {
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 12px 14px;
-}
-
-.viva-card-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--accent-blue);
-  margin-bottom: 8px;
-}
-
-.viva-list {
-  margin: 0;
-  padding-left: 18px;
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-.viva-list b {
-  color: var(--text-primary);
-}
-
-.viva-qa-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.viva-qa-item {
-  background: var(--bg-panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 14px;
-  transition: border-color var(--transition);
-}
-
-.viva-qa-item:hover {
-  border-color: var(--accent-blue-dim);
-}
-
-.viva-q {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--accent-yellow);
-  margin-bottom: 6px;
-}
-
-.viva-a {
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.6;
-}
-
-.viva-a b {
-  color: var(--text-primary);
-}
-
-.viva-a code {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--accent-cyan);
-  background: var(--bg-panel-alt);
-  padding: 1px 4px;
-  border-radius: 3px;
-}
-
-.viva-file-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 8px;
-}
-
-.viva-file-box {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.viva-file-box code {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--accent-orange);
-  font-weight: 600;
-}
-
-.viva-file-box span {
-  font-size: 11px;
-  color: var(--text-muted);
 }
 
 /* Explain Button in Editor */
@@ -2186,7 +2270,7 @@ body {
         <span class="icon">✎</span> Editor
       </div>
       <div class="panel-actions">
-        <button class="explain-btn" title="Analyze current code and generate teacher presentation script" onclick="explainCurrentCode()">
+        <button class="explain-btn" title="Analyze current program structure and execution pipeline" onclick="explainCurrentCode()">
           💡 Explain Code
         </button>
         <button class="icon-btn" title="Clear editor" onclick="clearEditor()">✕</button>
@@ -2237,9 +2321,6 @@ body {
       <div class="tab" onclick="switchTab('pipeline')" id="tab-pipeline">
         <span class="tab-icon">⟶</span> Pipeline
       </div>
-      <div class="tab" onclick="switchTab('viva')" id="tab-viva">
-        <span class="tab-icon">🎓</span> Viva Guide
-      </div>
       <div class="tab" onclick="switchTab('reference')" id="tab-reference">
         <span class="tab-icon">📖</span> Reference
       </div>
@@ -2249,11 +2330,31 @@ body {
 
       <!-- TOKENS tab -->
       <div class="tab-panel visible" id="panel-tokens">
-        <div class="tokens-grid" id="tokensGrid">
-          <div class="placeholder">
-            <div class="placeholder-icon">◈</div>
-            <div class="placeholder-text">Token stream will appear here</div>
-            <div class="placeholder-hint">Click Run to tokenise your code</div>
+        <div class="tokens-panel-container">
+          <div class="tokens-toolbar">
+            <div class="tokens-toolbar-left">
+              <span class="tokens-badge" id="tokensCountBadge">0 tokens</span>
+              <span class="tokens-unique-badge" id="tokensUniqueBadge">0 unique</span>
+            </div>
+            <div class="tokens-toolbar-right">
+              <div class="token-view-toggle">
+                <button class="token-toggle-btn active" id="btnTokensUnique" onclick="setTokenViewMode('unique')">Unique Tokens (No Repeats)</button>
+                <button class="token-toggle-btn" id="btnTokensStream" onclick="setTokenViewMode('stream')">Full Stream</button>
+              </div>
+            </div>
+          </div>
+          <div class="tokens-header-bar" id="tokensHeaderBar">
+            <span class="th-val">TOKEN VALUE</span>
+            <span class="th-type">TOKEN TYPE</span>
+            <span class="th-lines">OCCURRENCES (LINES)</span>
+            <span class="th-count">COUNT</span>
+          </div>
+          <div class="tokens-grid" id="tokensGrid">
+            <div class="placeholder">
+              <div class="placeholder-icon">◈</div>
+              <div class="placeholder-text">Token stream will appear here</div>
+              <div class="placeholder-hint">Click Run to tokenise your code</div>
+            </div>
           </div>
         </div>
       </div>
@@ -2265,6 +2366,10 @@ body {
             <div class="ast-toolbar-left">
               <span class="ast-badge" id="astStatsBadge">N-ary Syntax Tree</span>
               <span class="ast-meta-item" id="astNodeCount">0 nodes</span>
+            </div>
+            <div class="ast-view-toggle">
+              <button class="ast-toggle-btn active" id="btnAstTree" onclick="setAstViewMode('tree')">Tree View</button>
+              <button class="ast-toggle-btn" id="btnAstText" onclick="setAstViewMode('text')">Text Outline</button>
             </div>
             <div class="ast-legend">
               <span class="ast-legend-item" style="color:var(--token-kw)">● Let</span>
@@ -2281,7 +2386,7 @@ body {
             </div>
           </div>
           <div class="ast-footer-hint">
-            <span>💡 <b>Teacher Note:</b> Pratt parsing converts flat tokens into this hierarchical AST preserving operator precedence. Evaluated recursively by Interpreter &bull; Compiled to bytecode by VM.</span>
+            <span>💡 <b>Compiler Architecture:</b> Pratt parsing converts flat tokens into this hierarchical syntax tree preserving operator precedence. Evaluated recursively by Interpreter &bull; Compiled to bytecode by VM.</span>
           </div>
         </div>
       </div>
@@ -2320,14 +2425,36 @@ body {
             <span class="vm-explain-text" id="vmExplainText">Load a program and click Step to begin</span>
           </div>
           <div class="vm-body">
-            <div class="stack-col">
-              <div class="stack-label-row">Operand Stack</div>
-              <div class="stack-visual" id="stackVisual">
-                <div class="stack-empty-msg">Stack is empty</div>
+            <!-- 1. Bytecode Instructions Column -->
+            <div class="vm-col instructions-col">
+              <div class="stack-label-row">
+                <span>Instructions</span>
+                <span class="col-count-badge" id="vmInstrCount">0 instrs</span>
+              </div>
+              <div class="vm-instr-scroll" id="vmInstrList">
+                <div class="vm-instr-empty">Run in VM mode to view bytecode instructions</div>
               </div>
             </div>
-            <div class="vars-col">
-              <div class="stack-label-row">Variables</div>
+            <!-- 2. Operand Stack Column -->
+            <div class="vm-col stack-col">
+              <div class="stack-label-row">
+                <span>Operand Stack (LIFO)</span>
+                <span class="col-count-badge" id="vmStackDepth">0 items</span>
+              </div>
+              <div class="stack-visual-wrapper">
+                <div class="stack-top-badge" id="stackTopBadge">TOP OF STACK ▲</div>
+                <div class="stack-visual" id="stackVisual">
+                  <div class="stack-empty-msg">Stack is empty (depth: 0)</div>
+                </div>
+                <div class="stack-base-plate">STACK BASE [0]</div>
+              </div>
+            </div>
+            <!-- 3. Variables Column -->
+            <div class="vm-col vars-col">
+              <div class="stack-label-row">
+                <span>Variables / Slots</span>
+                <span class="col-count-badge" id="vmVarsCount">0 vars</span>
+              </div>
               <div class="vars-scroll" id="varsTable">
                 <div class="vars-empty">No variables yet</div>
               </div>
@@ -2649,198 +2776,6 @@ alert "Danger!";    // [ALERT] prefix output</div></div></div>
         </div>
       </div>
 
-      <!-- VIVA GUIDE tab -->
-      <div class="tab-panel" id="panel-viva">
-        <div class="viva-scroll">
-          <!-- Viva Header Card -->
-          <div class="viva-hero">
-            <div class="viva-hero-badge">JIIT DSA Design Lab &bull; Course 25B17CI578</div>
-            <div class="viva-hero-title">MiniLang: Compiler &amp; Bytecode VM Architecture</div>
-            <div class="viva-hero-meta">
-              <span><b>Team:</b> Shresth Mishra &amp; Arushi Jain</span> &bull; 
-              <span><b>Language:</b> C++17 (g++)</span> &bull;
-              <span><b>Engines:</b> Tree-Walk Interpreter + Stack Virtual Machine</span>
-            </div>
-            <p class="viva-hero-pitch">
-              <b>30-Second Viva Speech:</b> "MiniLang is a complete domain-specific language compiler and virtual machine developed in C++17. It tokenizes source code, builds an Abstract Syntax Tree using a Pratt operator-precedence parser, and implements two distinct execution models: a recursive Tree-Walk Interpreter and an optimizing Bytecode Compiler with a stack-based Virtual Machine. This enables direct empirical comparison between tree-walk interpretation and stack-based VM execution."
-            </p>
-          </div>
-
-          <!-- Section: DSA Mapping Table -->
-          <div class="viva-section">
-            <div class="viva-sec-title">🗂️ Data Structures Used (Core Lab Evaluation Criteria)</div>
-            <div class="viva-table-wrap">
-              <table class="viva-table">
-                <thead>
-                  <tr>
-                    <th>Data Structure</th>
-                    <th>Where It Is Used in MiniLang</th>
-                    <th>C++ Implementation</th>
-                    <th>Why This Data Structure?</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><b>N-ary Tree</b></td>
-                    <td>Abstract Syntax Tree (AST)</td>
-                    <td><code>std::unique_ptr&lt;ASTNode&gt;</code> in <code>ast.h</code></td>
-                    <td>Represents hierarchical syntactic structure, operator precedence, and nested code blocks.</td>
-                  </tr>
-                  <tr>
-                    <td><b>LIFO Stack</b></td>
-                    <td>VM Operand Evaluation Stack</td>
-                    <td><code>std::vector&lt;Value&gt; stack</code> in <code>vm.cpp</code></td>
-                    <td>Enables zero-register expression evaluation (Reverse Polish / Postfix). Push operands, pop for operators.</td>
-                  </tr>
-                  <tr>
-                    <td><b>Hash Table</b></td>
-                    <td>Interpreter Variable Environment</td>
-                    <td><code>std::unordered_map&lt;string, Value&gt;</code> in <code>interpreter.cpp</code></td>
-                    <td>Fast $O(1)$ average lookups for dynamic variable names during tree-walk execution.</td>
-                  </tr>
-                  <tr>
-                    <td><b>Flat Array / Vector</b></td>
-                    <td>Bytecode Instruction Buffer &amp; VM Slots</td>
-                    <td><code>std::vector&lt;Instruction&gt;</code> in <code>compiler.cpp</code> / <code>vm.cpp</code></td>
-                    <td>Sequential cache locality. Variables indexed by integer slot number for guaranteed $O(1)$ access.</td>
-                  </tr>
-                  <tr>
-                    <td><b>Recursion</b></td>
-                    <td>Pratt Parser &amp; Tree-Walk Traversal</td>
-                    <td><code>parseExpression()</code> &amp; <code>eval()</code> visitor</td>
-                    <td>Pratt parsing uses precedence-bound recursion; interpreter recursively evaluates sub-expressions.</td>
-                  </tr>
-                  <tr>
-                    <td><b>Graph / Jump Offsets</b></td>
-                    <td>Control Flow (If/Else &amp; While)</td>
-                    <td><code>JUMP</code> and <code>JUMP_FALSE</code> opcodes</td>
-                    <td>Implements conditional branching and loops without goto by modifying the Instruction Pointer (IP).</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Section: Complexity Analysis -->
-          <div class="viva-section">
-            <div class="viva-sec-title">⏱️ Time &amp; Space Complexity Analysis</div>
-            <div class="viva-grid-2">
-              <div class="viva-card">
-                <div class="viva-card-head">
-                  <span class="viva-card-icon">⚡</span>
-                  <b>Frontend: Lexer &amp; Pratt Parser</b>
-                </div>
-                <ul class="viva-list">
-                  <li><b>Lexing:</b> $O(N)$ time where $N$ is character count. $O(T)$ space for tokens.</li>
-                  <li><b>Pratt Parsing:</b> $O(T)$ single-pass time. Eliminates deep recursive descent call stacks for expression grammars.</li>
-                  <li><b>AST Space:</b> $O(T)$ heap allocation for node tree.</li>
-                </ul>
-              </div>
-              <div class="viva-card">
-                <div class="viva-card-head">
-                  <span class="viva-card-icon">⚙️</span>
-                  <b>Backend: Interpreter vs Stack VM</b>
-                </div>
-                <ul class="viva-list">
-                  <li><b>Interpreter:</b> $O(E)$ runtime where $E$ is total node visits. Re-traverses the AST tree on every loop cycle. $O(V)$ memory for variable hash map.</li>
-                  <li><b>Compiler:</b> $O(A)$ one-time linear traversal of AST nodes to emit bytecode.</li>
-                  <li><b>Virtual Machine:</b> $O(I)$ execution time where $I$ is instruction count. $O(S)$ stack space (max expression depth) + $O(V)$ variable slots.</li>
-                  <li><b>Why VM Wins:</b> Flat cache locality, no repeated tree traversal, integer slot indexing vs string hashing.</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <!-- Section: Top Viva Q&A -->
-          <div class="viva-section">
-            <div class="viva-sec-title">🎯 Top 10 Viva Questions &amp; Model Answers for Teacher</div>
-            <div class="viva-qa-list">
-              <div class="viva-qa-item">
-                <div class="viva-q">1. What is a Pratt Parser and why did you choose it over standard Recursive Descent?</div>
-                <div class="viva-a"><b>Answer:</b> A Pratt Parser (Top-Down Operator Precedence parser) associates a "binding power" number with each operator. Instead of writing separate recursive grammar rules for every precedence tier ($* /$, then $+ -$, then comparisons), a single <code>parseExpression(precedence)</code> function reads tokens left-to-right and decides whether the next operator binds tightly enough to consume the operand. This makes the parser compact, fast ($O(N)$), and easy to extend.</div>
-              </div>
-
-              <div class="viva-qa-item">
-                <div class="viva-q">2. What is the fundamental difference between your Tree-Walk Interpreter and your Bytecode VM?</div>
-                <div class="viva-a"><b>Answer:</b> The Tree-Walk Interpreter traverses the AST recursively at runtime using node visitors; on every loop iteration, it must re-visit AST tree pointers and look up variables in a string hash table (<code>std::unordered_map</code>). The Bytecode VM compiles the AST once into a flat linear array of instructions; at runtime, it executes sequentially via an Instruction Pointer (IP) on an operand stack with $O(1)$ integer slot array indexing for variables.</div>
-              </div>
-
-              <div class="viva-qa-item">
-                <div class="viva-q">3. How does the VM's operand stack evaluate expressions like <code>(x + 3) * 2</code>?</div>
-                <div class="viva-a"><b>Answer:</b> It evaluates in Postfix / Reverse Polish order without registers:
-                  <ol style="margin:4px 0 0 16px;padding:0">
-                    <li><code>LOAD [0]</code> &rarr; pushes variable <code>x</code> onto stack.</li>
-                    <li><code>PUSH 3</code> &rarr; pushes literal <code>3</code> onto stack.</li>
-                    <li><code>ADD</code> &rarr; pops <code>3</code> and <code>x</code>, computes <code>x + 3</code>, pushes sum.</li>
-                    <li><code>PUSH 2</code> &rarr; pushes literal <code>2</code> onto stack.</li>
-                    <li><code>MUL</code> &rarr; pops <code>2</code> and sum, computes product, pushes result.</li>
-                  </ol>
-                </div>
-              </div>
-
-              <div class="viva-qa-item">
-                <div class="viva-q">4. How do you implement <code>while</code> loops and conditionals without <code>goto</code> in bytecode?</div>
-                <div class="viva-a"><b>Answer:</b> We use <b>backpatching</b> with <code>JUMP</code> and <code>JUMP_FALSE</code> opcodes. For a <code>while</code> loop:
-                  <ol style="margin:4px 0 0 16px;padding:0">
-                    <li>Record <code>loopStart = IP</code>.</li>
-                    <li>Compile condition expression &rarr; leaves boolean on top of stack.</li>
-                    <li>Emit placeholder <code>JUMP_FALSE</code> with unknown exit target address.</li>
-                    <li>Compile loop body statements.</li>
-                    <li>Emit unconditional <code>JUMP loopStart</code> back to the condition.</li>
-                    <li>Backpatch: set the placeholder <code>JUMP_FALSE</code> target to point to the instruction immediately following the loop body.</li>
-                  </ol>
-                </div>
-              </div>
-
-              <div class="viva-qa-item">
-                <div class="viva-q">5. Why are variables faster in the VM than in the Interpreter?</div>
-                <div class="viva-a"><b>Answer:</b> The Interpreter looks up string keys (e.g. <code>"temperature"</code>) in a hash table on every access, which involves computing hash values and resolving potential hash collisions. The Bytecode Compiler assigns each variable an integer index (slot 0, slot 1) during the compile pass. The VM accesses <code>vars[slot]</code> via direct array indexing in $O(1)$ time with zero hash overhead.</div>
-              </div>
-
-              <div class="viva-qa-item">
-                <div class="viva-q">6. How does your lexer distinguish between single and multi-character operators like <code>=</code> vs <code>==</code> and <code>!</code> vs <code>!=</code>?</div>
-                <div class="viva-a"><b>Answer:</b> The lexer uses <b>1-character lookahead</b> (<code>peek()</code>). When encountering <code>=</code>, it peeks at the next character: if it's another <code>=</code>, it consumes both and produces <code>TOKEN_EQ</code>; otherwise it produces <code>TOKEN_ASSIGN</code>. The same logic applies to <code>!=</code>, <code>&lt;=</code>, and <code>&gt;=</code>.</div>
-              </div>
-
-              <div class="viva-qa-item">
-                <div class="viva-q">7. How does error handling work for division by zero and undefined variables?</div>
-                <div class="viva-a"><b>Answer:</b> Both engines perform validation before executing operations. If the divisor is <code>0</code> in <code>DIV</code> or binary <code>/</code>, a runtime error is thrown with source line information. If a variable is accessed before being declared via <code>let</code>, the symbol table flags an undefined variable error and gracefully stops execution without crashing.</div>
-              </div>
-
-              <div class="viva-qa-item">
-                <div class="viva-q">8. What is the role of the Instruction Pointer (IP)?</div>
-                <div class="viva-a"><b>Answer:</b> The Instruction Pointer is an integer index pointing to the current instruction in the bytecode vector. In normal execution, <code>IP</code> increments sequentially by 1 (Fetch-Decode-Execute). During branch instructions (<code>JUMP</code> or <code>JUMP_FALSE</code>), the <code>IP</code> is updated directly to the jump target, enabling branching and looping.</div>
-              </div>
-
-              <div class="viva-qa-item">
-                <div class="viva-q">9. Why is an AST required? Why not generate bytecode directly from tokens?</div>
-                <div class="viva-a"><b>Answer:</b> Tokens are linear and lack structural semantics (nesting, precedence, associativity). Generating bytecode directly from tokens is difficult for complex nested expressions like <code>(a + b * c) &gt; (d - e)</code>. The AST acts as an intermediate representation (IR) decoupling parsing syntax from code generation and optimization.</div>
-              </div>
-
-              <div class="viva-qa-item">
-                <div class="viva-q">10. What is the alert statement used for?</div>
-                <div class="viva-a"><b>Answer:</b> MiniLang was designed as a domain-specific rule language for IoT sensor monitoring. While <code>print</code> outputs standard values, <code>alert</code> flags threshold violations with a distinct <code>[ALERT]</code> visual tag and priority severity in the runtime output.</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Section: Quick Reference Summary -->
-          <div class="viva-section">
-            <div class="viva-sec-title">📂 Project File Structure Summary</div>
-            <div class="viva-file-grid">
-              <div class="viva-file-box"><code>src/lexer.cpp / .h</code><span>Tokenizes raw source text into Token stream</span></div>
-              <div class="viva-file-box"><code>src/parser.cpp / .h</code><span>Pratt parser constructing Abstract Syntax Tree</span></div>
-              <div class="viva-file-box"><code>src/ast.h</code><span>AST Node struct definitions (Expr, Stmt)</span></div>
-              <div class="viva-file-box"><code>src/interpreter.cpp / .h</code><span>Recursive tree-walking interpreter</span></div>
-              <div class="viva-file-box"><code>src/compiler.cpp / .h</code><span>Emits stack bytecode instructions</span></div>
-              <div class="viva-file-box"><code>src/vm.cpp / .h</code><span>Stack-based Virtual Machine runtime</span></div>
-              <div class="viva-file-box"><code>src/main.cpp</code><span>CLI entry point supporting interpreter, VM, &amp; both</span></div>
-            </div>
-          </div>
-
-        </div>
-      </div>
-
     </div><!-- /tab-panels -->
   </div><!-- /right-side -->
 
@@ -2851,8 +2786,7 @@ alert "Danger!";    // [ALERT] prefix output</div></div></div>
   <div class="explain-modal-content" onclick="event.stopPropagation()">
     <div class="explain-modal-header">
       <div class="explain-modal-title">
-        <span>💡 Code Analysis &amp; Teacher Walkthrough</span>
-        <span class="explain-badge">Viva Ready</span>
+        <span>💡 Code Analysis &amp; Execution Walkthrough</span>
       </div>
       <button class="icon-btn" onclick="closeExplainModal()">✕</button>
     </div>
@@ -3716,43 +3650,129 @@ const TOKEN_CLASS = {
   END_OF_FILE:'tt-eof', UNKNOWN:'tt-operator'
 };
 
+let cachedTokens = [];
+let tokenViewMode = 'unique'; // Default to unique so keywords like 'let' do not repeat!
+
+function setTokenViewMode(mode) {
+  tokenViewMode = mode;
+  const btnU = document.getElementById('btnTokensUnique');
+  const btnS = document.getElementById('btnTokensStream');
+  if (btnU) btnU.classList.toggle('active', mode === 'unique');
+  if (btnS) btnS.classList.toggle('active', mode === 'stream');
+  renderTokens(cachedTokens);
+}
+
 function renderTokens(tokens) {
+  cachedTokens = tokens || [];
   const grid = document.getElementById('tokensGrid');
+  const countBadge = document.getElementById('tokensCountBadge');
+  const uniqueBadge = document.getElementById('tokensUniqueBadge');
+  const headerBar = document.getElementById('tokensHeaderBar');
+  if (!grid) return;
+
   if (!tokens || tokens.length === 0) {
     grid.innerHTML = `<div class="placeholder"><div class="placeholder-icon">◈</div><div class="placeholder-text">No tokens</div></div>`;
+    if (countBadge) countBadge.textContent = '0 tokens';
+    if (uniqueBadge) uniqueBadge.textContent = '0 unique';
     return;
   }
-  grid.innerHTML = tokens.map((t, i) => {
-    const cls = TOKEN_CLASS[t.type] || 'tt-eof';
-    const display = t.type === 'STRING' ? `"${escHtml(t.value)}"` : escHtml(t.value) || '(empty)';
-    return `<div class="token-row">
-      <span class="token-line">${t.line}</span>
-      <span class="token-value ${cls}">${display}</span>
-      <span class="token-type ${cls}">${t.type}</span>
-    </div>`;
-  }).join('');
+
+  const validTokens = tokens.filter(t => t.type !== 'END_OF_FILE');
+
+  // Compute unique tokens table (deduplicated symbols and keywords)
+  const uniqueMap = new Map();
+  validTokens.forEach(t => {
+    const key = `${t.type}:${t.value}`;
+    if (!uniqueMap.has(key)) {
+      uniqueMap.set(key, {
+        type: t.type,
+        value: t.value,
+        lines: [t.line],
+        count: 1
+      });
+    } else {
+      const entry = uniqueMap.get(key);
+      entry.count++;
+      if (!entry.lines.includes(t.line)) entry.lines.push(t.line);
+    }
+  });
+
+  if (countBadge) countBadge.textContent = `${validTokens.length} token${validTokens.length!==1?'s':''}`;
+  if (uniqueBadge) uniqueBadge.textContent = `${uniqueMap.size} unique`;
+
+  if (tokenViewMode === 'unique') {
+    if (headerBar) {
+      headerBar.className = 'tokens-header-bar';
+      headerBar.innerHTML = `
+        <span class="th-val">TOKEN VALUE</span>
+        <span class="th-type">TOKEN TYPE</span>
+        <span class="th-lines">OCCURRENCES (LINES)</span>
+        <span class="th-count">COUNT</span>`;
+    }
+    const rows = Array.from(uniqueMap.values()).map(entry => {
+      const cls = TOKEN_CLASS[entry.type] || 'tt-eof';
+      const display = entry.type === 'STRING' ? `"${escHtml(entry.value)}"` : escHtml(entry.value) || '(empty)';
+      const lineStr = entry.lines.length === 1 ? `Line ${entry.lines[0]}` : `Lines ${entry.lines.join(', ')}`;
+      return `<div class="token-row-unique">
+        <span class="token-value ${cls}">${display}</span>
+        <span class="token-type ${cls}">${entry.type}</span>
+        <span class="token-lines-tag">${lineStr}</span>
+        <span class="token-count-pill">${entry.count}×</span>
+      </div>`;
+    }).join('');
+    grid.innerHTML = rows;
+  } else {
+    // Stream mode
+    if (headerBar) {
+      headerBar.className = 'tokens-header-bar stream-mode';
+      headerBar.innerHTML = `
+        <span class="th-val">LINE</span>
+        <span class="th-type">TOKEN VALUE</span>
+        <span class="th-lines" style="text-align:right">TOKEN TYPE</span>`;
+    }
+    grid.innerHTML = tokens.map(t => {
+      const cls = TOKEN_CLASS[t.type] || 'tt-eof';
+      const display = t.type === 'STRING' ? `"${escHtml(t.value)}"` : escHtml(t.value) || '(empty)';
+      return `<div class="token-row">
+        <span class="token-line">${t.line}</span>
+        <span class="token-value ${cls}">${display}</span>
+        <span class="token-type ${cls}">${t.type}</span>
+      </div>`;
+    }).join('');
+  }
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-//  RENDER: AST
+//  RENDER: AST (AUTHENTIC TREE STRUCTURE - NO EMOJIS)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-const NODE_ICONS = {
-  Block: '📁',
-  LetDecl: '📦',
-  Assign: '📥',
-  IfStmt: '🌿',
-  WhileStmt: '🔁',
-  PrintStmt: '🖨️',
-  AlertStmt: '🚨',
-  BinaryOp: '🔀',
-  UnaryOp: '⚡',
-  Number: '🔢',
-  StringLit: '💬',
-  Bool: '🔘',
-  Ident: '🏷️',
-  ExprStmt: '📜'
+const NODE_TAGS = {
+  Block: 'BLOCK',
+  LetDecl: 'LET',
+  Assign: 'ASSIGN',
+  IfStmt: 'IF',
+  WhileStmt: 'WHILE',
+  PrintStmt: 'PRINT',
+  AlertStmt: 'ALERT',
+  BinaryOp: 'OP',
+  UnaryOp: 'UNARY',
+  Number: 'NUM',
+  StringLit: 'STR',
+  Bool: 'BOOL',
+  Ident: 'IDENT',
+  ExprStmt: 'EXPR'
 };
+
+let astViewMode = 'tree';
+
+function setAstViewMode(mode) {
+  astViewMode = mode;
+  const btnT = document.getElementById('btnAstTree');
+  const btnX = document.getElementById('btnAstText');
+  if (btnT) btnT.classList.toggle('active', mode === 'tree');
+  if (btnX) btnX.classList.toggle('active', mode === 'text');
+  if (lastAst) renderAST(lastAst);
+}
 
 function getBranchLabelClass(label) {
   if (!label) return '';
@@ -3825,14 +3845,84 @@ function astNodeDetail(node) {
   }
 }
 
+function renderASTText(node, indent='', isLast=true, label='', isRoot=true) {
+  if (!node) return '';
+  if (isRoot && node.kind === 'Block') {
+    let res = `Program (${(node.stmts||[]).length} statements)\n`;
+    const stmts = node.stmts || [];
+    stmts.forEach((s, i) => {
+      res += renderASTText(s, '', i === stmts.length - 1, `Stmt ${i+1}`, false);
+    });
+    return res;
+  }
+  const prefix = isRoot ? '' : (indent + (isLast ? '└── ' : '├── '));
+  const childIndent = isRoot ? '' : (indent + (isLast ? '    ' : '│   '));
+  
+  let desc = node.kind;
+  if (node.kind === 'Block') {
+    desc = `Block (${(node.stmts||[]).length} stmts)`;
+  } else if (node.kind === 'LetDecl') {
+    desc = `LetDecl [${node.name}]`;
+  } else if (node.kind === 'Assign') {
+    desc = `Assign [${node.name} =]`;
+  } else if (node.kind === 'BinaryOp') {
+    desc = `BinaryOp [${node.op}]`;
+  } else if (node.kind === 'UnaryOp') {
+    desc = `UnaryOp [${node.op}]`;
+  } else if (node.kind === 'Number') {
+    desc = `Number (${node.value})`;
+  } else if (node.kind === 'StringLit') {
+    desc = `StringLit ("${node.value}")`;
+  } else if (node.kind === 'Bool') {
+    desc = `Bool (${node.value})`;
+  } else if (node.kind === 'Ident') {
+    desc = `Ident (${node.name})`;
+  }
+
+  const labelPrefix = label ? `${label}: ` : '';
+  let res = prefix + labelPrefix + desc + '\n';
+
+  const children = [];
+  switch(node.kind) {
+    case 'Block':
+      (node.stmts || []).forEach((s, i) => children.push({ label: `[${i+1}]`, node: s }));
+      break;
+    case 'LetDecl':   children.push({ label: 'init', node: node.init }); break;
+    case 'IfStmt':
+      children.push({ label: 'cond', node: node.cond });
+      children.push({ label: 'then', node: node.then_ });
+      if (node.else_) children.push({ label: 'else', node: node.else_ });
+      break;
+    case 'WhileStmt':
+      children.push({ label: 'cond', node: node.cond });
+      children.push({ label: 'body', node: node.body });
+      break;
+    case 'PrintStmt': children.push({ label: 'expr', node: node.expr }); break;
+    case 'AlertStmt': children.push({ label: 'expr', node: node.expr }); break;
+    case 'ExprStmt':  children.push({ label: 'expr', node: node.expr }); break;
+    case 'BinaryOp':
+      children.push({ label: 'L', node: node.left });
+      children.push({ label: 'R', node: node.right });
+      break;
+    case 'UnaryOp':   children.push({ label: 'operand', node: node.operand }); break;
+    case 'Assign':    children.push({ label: 'val', node: node.val }); break;
+  }
+
+  children.forEach((c, i) => {
+    res += renderASTText(c.node, childIndent, i === children.length - 1, c.label, false);
+  });
+
+  return res;
+}
+
 function renderASTNode(node, depth=0) {
   if (!node) return '';
   const isRoot = node.kind === 'Block' && depth === 0;
   const cls = isRoot ? 'kind-root' : astNodeClass(node.kind);
-  const icon = isRoot ? '🌳' : (NODE_ICONS[node.kind] || '🔹');
+  const tag = isRoot ? 'ROOT' : (NODE_TAGS[node.kind] || node.kind.toUpperCase());
   const detail = isRoot ? `${(node.stmts||[]).length} statements` : astNodeDetail(node);
   const detailHtml = detail ? `<span class="ast-detail-badge">${detail}</span>` : '';
-  const title = isRoot ? 'Program (Root AST)' : node.kind;
+  const title = isRoot ? 'Program' : node.kind;
 
   const children = [];
 
@@ -3856,8 +3946,8 @@ function renderASTNode(node, depth=0) {
     case 'AlertStmt': children.push({ label:'expr', node:node.expr }); break;
     case 'ExprStmt':  children.push({ label:'expr', node:node.expr }); break;
     case 'BinaryOp':
-      children.push({ label:'L (Left)', node:node.left });
-      children.push({ label:'R (Right)', node:node.right });
+      children.push({ label:'L', node:node.left });
+      children.push({ label:'R', node:node.right });
       break;
     case 'UnaryOp':   children.push({ label:'operand', node:node.operand }); break;
     case 'Assign':    children.push({ label:'val', node:node.val }); break;
@@ -3865,7 +3955,7 @@ function renderASTNode(node, depth=0) {
 
   const boxHtml = `
     <div class="ast-box ${cls}">
-      <span class="ast-node-icon">${icon}</span>
+      <span class="ast-node-tag">${tag}</span>
       <span class="ast-kind">${title}</span>
       ${detailHtml}
     </div>`;
@@ -3905,7 +3995,11 @@ function renderAST(ast, error) {
   }
   const totalNodes = countASTNodes(ast);
   if (countEl) countEl.textContent = `${totalNodes} node${totalNodes!==1?'s':''}`;
-  scroll.innerHTML = `<div class="ast-tree">${renderASTNode(ast, 0)}</div>`;
+  if (astViewMode === 'text') {
+    scroll.innerHTML = `<pre class="ast-text-tree-pre">${escHtml(renderASTText(ast))}</pre>`;
+  } else {
+    scroll.innerHTML = `<div class="ast-tree">${renderASTNode(ast, 0)}</div>`;
+  }
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -3980,19 +4074,7 @@ function renderBytecode(prog, error, currentIP=-1) {
 //  VM STEP UI
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-function setupVM(prog) {
-  vmInstance = createVM(prog, addOutput);
-  compiledProg = prog;
-  document.getElementById('stepBtn').disabled = false;
-  document.getElementById('runAllBtn').disabled = false;
-  document.getElementById('resetVMBtn').disabled = false;
-  document.getElementById('ipDisplay').textContent = '0';
-  document.getElementById('stackSizeDisplay').textContent = '0';
-  document.getElementById('vmExplainOp').textContent = 'READY';
-  document.getElementById('vmExplainText').textContent = 'Click "Step" to execute the first instruction (IP=0)';
-  renderStack([]);
-  renderVarsTable(prog.varNames, new Array(prog.varNames.length).fill(0), []);
-}
+
 
 function updateExplain(instr, varNames, beforeStack, afterStack) {
   const opEl = document.getElementById('vmExplainOp');
@@ -4040,6 +4122,54 @@ function updateExplain(instr, varNames, beforeStack, afterStack) {
   textEl.textContent = desc;
 }
 
+function renderVMInstructions(prog, currentIP=-1) {
+  const list = document.getElementById('vmInstrList');
+  const countBadge = document.getElementById('vmInstrCount');
+  if (!list) return;
+
+  if (!prog || !prog.code || prog.code.length === 0) {
+    list.innerHTML = `<div class="vm-instr-empty">Run program in VM mode to view bytecode instructions</div>`;
+    if (countBadge) countBadge.textContent = '0 instrs';
+    return;
+  }
+
+  const { code, varNames } = prog;
+  if (countBadge) countBadge.textContent = `${code.length} instr${code.length!==1?'s':''}`;
+
+  list.innerHTML = code.map((instr, i) => {
+    let rowCls = 'vm-instr-row';
+    if (i === currentIP) rowCls += ' current';
+    else if (currentIP > 0 && i < currentIP) rowCls += ' past';
+    const arg = instrArg(instr, varNames);
+    return `<div class="${rowCls}" id="vm-instr-${i}">
+      <span class="vm-instr-ptr">▶</span>
+      <span class="vm-instr-ip">${String(i).padStart(2, '0')}</span>
+      <span class="vm-instr-op ${opcodeClass(instr.op)}">${instr.op}</span>
+      <span class="vm-instr-arg">${arg}</span>
+    </div>`;
+  }).join('');
+
+  if (currentIP >= 0) {
+    const el = document.getElementById('vm-instr-' + currentIP);
+    if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+function setupVM(prog) {
+  vmInstance = createVM(prog, addOutput);
+  compiledProg = prog;
+  document.getElementById('stepBtn').disabled = false;
+  document.getElementById('runAllBtn').disabled = false;
+  document.getElementById('resetVMBtn').disabled = false;
+  document.getElementById('ipDisplay').textContent = '0';
+  document.getElementById('stackSizeDisplay').textContent = '0';
+  document.getElementById('vmExplainOp').textContent = 'READY';
+  document.getElementById('vmExplainText').textContent = 'Click "Step" to execute the first instruction (IP=0)';
+  renderVMInstructions(prog, 0);
+  renderStack([]);
+  renderVarsTable(prog.varNames, new Array(prog.varNames.length).fill(0), []);
+}
+
 function stepVM() {
   if (!vmInstance) return;
   try {
@@ -4049,7 +4179,9 @@ function stepVM() {
     if (curInstr) {
       updateExplain(curInstr, compiledProg.varNames, [], state.stack);
     }
-    renderBytecode(compiledProg, null, state.done ? -1 : state.ip);
+    const nextIP = state.done ? -1 : state.ip;
+    renderBytecode(compiledProg, null, nextIP);
+    renderVMInstructions(compiledProg, nextIP);
     renderStack(state.stack);
     renderVarsTable(state.varNames || compiledProg.varNames, state.vars, []);
     document.getElementById('ipDisplay').textContent = state.done ? 'HALT' : state.ip;
@@ -4083,6 +4215,7 @@ function runAllVM() {
     while (!vmInstance.isDone() && guard++ < 100000) vmInstance.step();
     const state = vmInstance.getState();
     renderBytecode(compiledProg, null, -1);
+    renderVMInstructions(compiledProg, -1);
     renderStack(state.stack);
     renderVarsTable(compiledProg.varNames, state.vars, []);
     document.getElementById('ipDisplay').textContent = 'HALT';
@@ -4110,23 +4243,40 @@ function resetVM() {
   renderOutput();
   setupVM(compiledProg);
   renderBytecode(compiledProg, null, 0);
+  renderVMInstructions(compiledProg, 0);
   setStatus('ok', 'VM reset — step to execute');
   updateBadge('output', 0);
 }
 
 function renderStack(stack) {
   const el = document.getElementById('stackVisual');
+  const depthBadge = document.getElementById('vmStackDepth');
+  const topBadge = document.getElementById('stackTopBadge');
+  if (!el) return;
+
+  const len = stack ? stack.length : 0;
+  if (depthBadge) depthBadge.textContent = `${len} item${len!==1?'s':''}`;
+  if (topBadge) topBadge.style.visibility = len > 0 ? 'visible' : 'hidden';
+
   if (!stack || stack.length === 0) {
-    el.innerHTML = '<div class="stack-empty-msg">Stack is empty</div>';
+    el.innerHTML = '<div class="stack-empty-msg">Stack is empty (depth: 0)</div>';
     return;
   }
+
   // render bottom to top — the last element is the top
   el.innerHTML = stack.map((v, i) => {
     const isTop = i === stack.length - 1;
-    const display = typeof v === 'string' ? `"${escHtml(v)}"` : String(v);
-    return `<div class="stack-frame ${isTop?'top-of-stack':''}">
-      <span class="stack-idx">${i}</span>
-      <span>${display}</span>
+    const typeStr = typeof v;
+    let typeClass = 'val-num';
+    if (typeStr === 'string') typeClass = 'val-str';
+    else if (typeStr === 'boolean') typeClass = 'val-bool';
+    const display = typeStr === 'string' ? `"${escHtml(v)}"` : String(v);
+
+    return `<div class="stack-frame ${isTop ? 'top-of-stack' : ''}">
+      <span class="stack-idx">[${i}]</span>
+      <span class="stack-val ${typeClass}">${display}</span>
+      <span class="stack-type-badge">${typeStr}</span>
+      ${isTop ? '<span class="stack-top-flag">TOP ▲</span>' : ''}
     </div>`;
   }).join('');
   el.scrollTop = el.scrollHeight;
@@ -4134,6 +4284,12 @@ function renderStack(stack) {
 
 function renderVarsTable(varNames, vars, changed) {
   const el = document.getElementById('varsTable');
+  const countBadge = document.getElementById('vmVarsCount');
+  if (!el) return;
+
+  const count = varNames ? varNames.length : 0;
+  if (countBadge) countBadge.textContent = `${count} var${count!==1?'s':''}`;
+
   if (!varNames || varNames.length === 0) {
     el.innerHTML = '<div class="vars-empty">No variables yet</div>';
     return;
@@ -4142,7 +4298,7 @@ function renderVarsTable(varNames, vars, changed) {
     const v = vars[i];
     const display = typeof v === 'string' ? `"${escHtml(v)}"` : String(v);
     const typeStr = typeof v;
-    const ch = changed.includes(i) ? 'changed' : '';
+    const ch = (changed && changed.includes(i)) ? 'changed' : '';
     return `<div class="var-row ${ch}">
       <div>
         <span class="var-name">${escHtml(name)}</span>
@@ -4347,20 +4503,18 @@ function explainCurrentCode() {
     </div>
   </div>`;
 
-  // 2. Viva Script for Teacher
+  // 2. Program Execution Pipeline
   html += `
   <div class="explain-sec">
-    <div class="explain-sec-title">🎤 What to Tell Your Teacher (Viva Presentation Script)</div>
+    <div class="explain-sec-title">⚙️ Execution Pipeline Walkthrough</div>
     <div class="explain-script-box">
-      "Sir/Ma'am, when this code is executed in MiniLang:
+      <b>1. Lexical Analysis:</b> The lexer scans raw source code, strips whitespace and comments, and converts keywords, identifiers, and literals into a strongly-typed token stream.
       <br><br>
-      <b>1. Lexical Analysis:</b> The <code>lexer.cpp</code> reads the raw text, skips comments and whitespace, and converts keywords, identifiers, and operators into a typed token stream.
-      <br><br>
-      <b>2. Pratt Parsing:</b> The <code>parser.cpp</code> uses top-down operator precedence (binding power) to construct the Abstract Syntax Tree (AST), ensuring mathematical and logical precedence are strictly respected without ambiguous grammar rules.
+      <b>2. Pratt Parsing:</b> The parser uses top-down operator precedence (binding power) to construct the Abstract Syntax Tree (AST), ensuring mathematical and logical precedence are strictly respected without ambiguous grammar rules.
       <br><br>
       ${hasLoops ? '<b>3. Loop Control Flow:</b> In the VM, the while loop is compiled with a <code>JUMP_FALSE</code> opcode that exits the loop when the condition evaluates to false, and an unconditional <code>JUMP</code> opcode at the end of the block that jumps back to the loop start (using backpatching).<br><br>' : ''}
       ${hasArithmetic ? '<b>4. Stack Evaluation:</b> In the Stack VM, binary operations are evaluated in postfix order by pushing operands onto the LIFO stack, popping the top two operands on <code>ADD/SUB/MUL/DIV</code>, and pushing the computed result back.<br><br>' : ''}
-      <b>5. Dual Engine Execution:</b> Running with <b>Both</b> mode demonstrates that the recursive Tree-Walk Interpreter (using <code>std::unordered_map</code>) and the Bytecode VM (using flat memory slots and an operand stack) produce the exact same deterministic results."
+      <b>5. Dual Engine Execution:</b> Running with <b>Both</b> mode demonstrates that the recursive Tree-Walk Interpreter (using hash table environment) and the Bytecode VM (using flat memory slots and an operand stack) produce the exact same deterministic results.
     </div>
   </div>`;
 
