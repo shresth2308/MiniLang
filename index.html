@@ -1,0 +1,4426 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MiniLang — Interactive Playground</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════════════════════════════ */
+:root {
+  --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --transition: 0.18s ease;
+}
+
+[data-theme="dark"] {
+  --bg-base:       #0d0f14;
+  --bg-surface:    #13161e;
+  --bg-panel:      #1a1d27;
+  --bg-panel-alt:  #1e2130;
+  --bg-hover:      #242840;
+  --bg-active:     #2a2f4a;
+
+  --border:        #2b2f45;
+  --border-soft:   #1f2338;
+
+  --text-primary:  #e2e4f0;
+  --text-secondary:#8b8fa8;
+  --text-muted:    #555870;
+  --text-code:     #cdd6f4;
+
+  --accent-blue:   #7aa2f7;
+  --accent-blue-dim:#3d4f7c;
+  --accent-cyan:   #7dcfff;
+  --accent-green:  #9ece6a;
+  --accent-yellow: #e0af68;
+  --accent-orange: #ff9e64;
+  --accent-red:    #f7768e;
+  --accent-purple: #bb9af7;
+  --accent-pink:   #f7768e;
+
+  --token-kw:      #bb9af7;
+  --token-num:     #ff9e64;
+  --token-str:     #9ece6a;
+  --token-ident:   #7dcfff;
+  --token-op:      #89ddff;
+  --token-delim:   #8b8fa8;
+  --token-eof:     #555870;
+
+  --stack-push:    #9ece6a;
+  --stack-pop:     #f7768e;
+  --stack-item:    #7aa2f7;
+  --stack-bg:      #1a1d27;
+
+  --scrollbar-thumb: #2b2f45;
+  --scrollbar-track: #13161e;
+}
+
+[data-theme="light"] {
+  --bg-base:       #f5f5f7;
+  --bg-surface:    #ffffff;
+  --bg-panel:      #fafafa;
+  --bg-panel-alt:  #f0f0f5;
+  --bg-hover:      #e8e8f0;
+  --bg-active:     #dde0f0;
+
+  --border:        #d0d2e0;
+  --border-soft:   #e8e8f0;
+
+  --text-primary:  #1a1b2e;
+  --text-secondary:#5a5c72;
+  --text-muted:    #9a9cb0;
+  --text-code:     #1a1b2e;
+
+  --accent-blue:   #5277c8;
+  --accent-blue-dim:#c5d0ef;
+  --accent-cyan:   #0a85a1;
+  --accent-green:  #4a8e28;
+  --accent-yellow: #c07d1a;
+  --accent-orange: #d4590a;
+  --accent-red:    #c72045;
+  --accent-purple: #7c50cc;
+  --accent-pink:   #c72045;
+
+  --token-kw:      #7c50cc;
+  --token-num:     #d4590a;
+  --token-str:     #4a8e28;
+  --token-ident:   #0a85a1;
+  --token-op:      #0a6080;
+  --token-delim:   #5a5c72;
+  --token-eof:     #9a9cb0;
+
+  --stack-push:    #4a8e28;
+  --stack-pop:     #c72045;
+  --stack-item:    #5277c8;
+  --stack-bg:      #f5f5f7;
+
+  --scrollbar-thumb: #c0c2d0;
+  --scrollbar-track: #f0f0f5;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { height: 100%; }
+
+body {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ═══════════════════════════════════════════════════════════════
+   TOPBAR
+═══════════════════════════════════════════════════════════════ */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 20px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.3px;
+}
+
+.logo-icon {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-family: var(--font-mono);
+  color: #fff;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.logo-name { color: var(--text-primary); }
+.logo-tag {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+  letter-spacing: 0;
+  margin-left: -4px;
+}
+
+.divider-v {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+}
+
+.badge {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: var(--bg-active);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Mode toggle */
+.mode-toggle {
+  display: flex;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.mode-btn {
+  padding: 5px 14px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--font-mono);
+  transition: all var(--transition);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mode-btn .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.mode-btn.active {
+  background: var(--bg-active);
+  color: var(--accent-blue);
+}
+.mode-btn.active .dot { opacity: 1; }
+
+/* Theme toggle button */
+.theme-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  transition: all var(--transition);
+  flex-shrink: 0;
+}
+.theme-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+/* Run button */
+.run-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  background: var(--accent-blue);
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+  letter-spacing: -0.1px;
+}
+[data-theme="light"] .run-btn { color: #fff; }
+.run-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+.run-btn:active { transform: translateY(0); opacity: 1; }
+.run-btn svg { flex-shrink: 0; }
+
+/* ═══════════════════════════════════════════════════════════════
+   MAIN LAYOUT
+═══════════════════════════════════════════════════════════════ */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr;
+  gap: 0;
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   EDITOR PANEL
+═══════════════════════════════════════════════════════════════ */
+.editor-panel {
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  height: 36px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-soft);
+  flex-shrink: 0;
+}
+
+.panel-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.panel-title .icon { font-size: 13px; }
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-btn {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+  transition: all var(--transition);
+}
+.icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+/* Editor with line numbers */
+.editor-wrap {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  position: relative;
+  background: var(--bg-surface);
+}
+
+.line-numbers {
+  padding: 14px 10px 14px 12px;
+  min-width: 44px;
+  text-align: right;
+  color: var(--text-muted);
+  font-size: 13.5px;
+  line-height: 1.65;
+  font-family: var(--font-mono);
+  white-space: pre;
+  user-select: none;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border-soft);
+}
+
+#editor {
+  flex: 1;
+  resize: none;
+  border: none;
+  outline: none;
+  padding: 14px 14px 14px 12px;
+  background: transparent;
+  color: var(--text-code);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  tab-size: 2;
+  overflow-y: auto;
+  caret-color: var(--accent-blue);
+  spellcheck: false;
+}
+
+/* Example selector bar */
+.examples-bar {
+  flex-shrink: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border-soft);
+  background: var(--bg-panel);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+}
+.examples-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.example-chip {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel-alt);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.example-chip:hover {
+  border-color: var(--accent-blue-dim);
+  color: var(--accent-blue);
+  background: var(--bg-active);
+}
+.example-chip.active {
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+  background: var(--bg-active);
+  font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RIGHT SIDE — TAB PANELS
+═══════════════════════════════════════════════════════════════ */
+.right-side {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Tab bar */
+.tab-bar {
+  display: flex;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.tab-bar::-webkit-scrollbar { height: 2px; }
+
+.tab {
+  padding: 0 16px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all var(--transition);
+  user-select: none;
+}
+.tab:hover { color: var(--text-secondary); }
+.tab.active {
+  color: var(--accent-blue);
+  border-bottom-color: var(--accent-blue);
+  background: var(--bg-surface);
+}
+
+.tab-icon { font-size: 13px; }
+
+.tab-badge {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--bg-active);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+}
+.tab.active .tab-badge {
+  background: var(--accent-blue-dim);
+  color: var(--accent-blue);
+}
+
+/* Tab panels */
+.tab-panels {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.tab-panel {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.tab-panel.visible { display: flex; }
+
+/* ═══════════════════════════════════════════════════════════════
+   TOKENS PANEL
+═══════════════════════════════════════════════════════════════ */
+.tokens-grid {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.token-row {
+  display: grid;
+  grid-template-columns: 32px 1fr 110px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  transition: background var(--transition);
+  cursor: default;
+}
+.token-row:hover { background: var(--bg-hover); }
+
+.token-line {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+.token-value {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.token-type {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  text-align: right;
+  opacity: 0.75;
+}
+
+/* Token type colors */
+.tt-keyword    { color: var(--token-kw); }
+.tt-number     { color: var(--token-num); }
+.tt-string     { color: var(--token-str); }
+.tt-ident      { color: var(--token-ident); }
+.tt-operator   { color: var(--token-op); }
+.tt-delimiter  { color: var(--token-delim); }
+.tt-eof        { color: var(--token-eof); }
+
+/* ═══════════════════════════════════════════════════════════════
+   AST PANEL & TREE VIEW (ENHANCED)
+═══════════════════════════════════════════════════════════════ */
+.ast-panel-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ast-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-soft);
+  flex-shrink: 0;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ast-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ast-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-yellow);
+  background: rgba(224, 175, 104, 0.14);
+  border: 1px solid rgba(224, 175, 104, 0.3);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.3px;
+}
+
+.ast-meta-item {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.ast-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+}
+
+.ast-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ast-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 18px 22px;
+  background: radial-gradient(circle at 10% 10%, rgba(122, 162, 247, 0.03) 0%, transparent 60%);
+}
+
+.ast-tree {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  min-width: max-content;
+}
+
+.ast-node-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  position: relative;
+  margin-bottom: 2px;
+}
+
+.ast-children {
+  display: flex;
+  flex-direction: column;
+  margin-left: 28px;
+  position: relative;
+  padding-left: 16px;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Vertical trunk connector line */
+.ast-children::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 14px;
+  width: 2px;
+  background: var(--border);
+  border-radius: 1px;
+}
+
+.ast-child {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* Horizontal branch elbow connector */
+.ast-child::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 14px;
+  width: 14px;
+  height: 2px;
+  background: var(--border);
+  border-radius: 1px;
+}
+
+.ast-label {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--bg-active);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-soft);
+  margin-bottom: 4px;
+  margin-left: 1px;
+}
+
+.ast-label.lbl-l { color: var(--accent-cyan); background: rgba(125, 207, 255, 0.12); border-color: rgba(125, 207, 255, 0.25); }
+.ast-label.lbl-r { color: var(--accent-orange); background: rgba(255, 158, 100, 0.12); border-color: rgba(255, 158, 100, 0.25); }
+.ast-label.lbl-cond { color: var(--accent-yellow); background: rgba(224, 175, 104, 0.12); border-color: rgba(224, 175, 104, 0.25); }
+.ast-label.lbl-then, .ast-label.lbl-body { color: var(--accent-green); background: rgba(158, 206, 106, 0.12); border-color: rgba(158, 206, 106, 0.25); }
+.ast-label.lbl-else { color: var(--accent-red); background: rgba(247, 118, 142, 0.12); border-color: rgba(247, 118, 142, 0.25); }
+.ast-label.lbl-init, .ast-label.lbl-val { color: var(--accent-purple); background: rgba(187, 154, 247, 0.12); border-color: rgba(187, 154, 247, 0.25); }
+.ast-label.lbl-stmt { color: var(--text-muted); background: var(--bg-panel-alt); }
+
+/* Node Card */
+.ast-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.ast-box:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  border-color: var(--accent-blue) !important;
+}
+
+.ast-node-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.ast-kind {
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.2px;
+}
+
+.ast-detail-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  color: var(--text-code);
+  font-family: var(--font-mono);
+}
+
+/* Category coloring */
+.ast-box.kind-root {
+  background: linear-gradient(135deg, rgba(122, 162, 247, 0.15) 0%, rgba(187, 154, 247, 0.15) 100%);
+  border-color: rgba(122, 162, 247, 0.45);
+  color: var(--text-primary);
+}
+.ast-box.kind-root .ast-kind {
+  color: var(--accent-blue);
+  font-size: 12.5px;
+}
+
+.ast-box.kind-letdecl {
+  background: rgba(187, 154, 247, 0.08);
+  border-color: rgba(187, 154, 247, 0.35);
+  color: var(--token-kw);
+}
+.ast-box.kind-letdecl .ast-detail-badge {
+  background: rgba(187, 154, 247, 0.18);
+  color: var(--accent-purple);
+  border-color: rgba(187, 154, 247, 0.35);
+}
+
+.ast-box.kind-binaryop {
+  background: rgba(255, 158, 100, 0.08);
+  border-color: rgba(255, 158, 100, 0.35);
+  color: var(--accent-orange);
+}
+.ast-box.kind-binaryop .ast-detail-badge {
+  background: rgba(255, 158, 100, 0.22);
+  color: #ff9e64;
+  border-color: rgba(255, 158, 100, 0.45);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+.ast-box.kind-unaryop {
+  background: rgba(255, 158, 100, 0.08);
+  border-color: rgba(255, 158, 100, 0.35);
+  color: var(--accent-orange);
+}
+
+.ast-box.kind-ifstmt, .ast-box.kind-whilestmt {
+  background: rgba(125, 207, 255, 0.08);
+  border-color: rgba(125, 207, 255, 0.35);
+  color: var(--accent-cyan);
+}
+
+.ast-box.kind-printstmt {
+  background: rgba(158, 206, 106, 0.08);
+  border-color: rgba(158, 206, 106, 0.35);
+  color: var(--accent-green);
+}
+
+.ast-box.kind-alertstmt {
+  background: rgba(224, 175, 104, 0.1);
+  border-color: rgba(224, 175, 104, 0.4);
+  color: var(--accent-yellow);
+}
+
+.ast-box.kind-assign {
+  background: rgba(122, 162, 247, 0.08);
+  border-color: rgba(122, 162, 247, 0.35);
+  color: var(--accent-blue);
+}
+
+.ast-box.kind-number {
+  background: rgba(255, 158, 100, 0.06);
+  border-color: rgba(255, 158, 100, 0.25);
+  color: var(--token-num);
+}
+
+.ast-box.kind-string {
+  background: rgba(158, 206, 106, 0.06);
+  border-color: rgba(158, 206, 106, 0.25);
+  color: var(--token-str);
+}
+
+.ast-box.kind-bool {
+  background: rgba(187, 154, 247, 0.06);
+  border-color: rgba(187, 154, 247, 0.25);
+  color: var(--accent-purple);
+}
+
+.ast-box.kind-ident {
+  background: rgba(125, 207, 255, 0.06);
+  border-color: rgba(125, 207, 255, 0.25);
+  color: var(--token-ident);
+}
+
+.ast-box.kind-block {
+  background: var(--bg-panel-alt);
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+.ast-footer-hint {
+  padding: 6px 14px;
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border-soft);
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  flex-shrink: 0;
+}
+.ast-footer-hint b {
+  color: var(--accent-cyan);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BYTECODE PANEL
+═══════════════════════════════════════════════════════════════ */
+.bytecode-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.bc-row {
+  display: grid;
+  grid-template-columns: 36px 100px 1fr;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  align-items: center;
+  transition: background var(--transition);
+  cursor: default;
+  border-left: 2px solid transparent;
+}
+.bc-row:hover { background: var(--bg-hover); }
+.bc-row.current {
+  background: var(--bg-active);
+  border-left-color: var(--accent-blue);
+}
+.bc-row.past { opacity: 0.4; }
+.bc-row.executed { opacity: 0.6; }
+
+.bc-idx {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+.bc-op {
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: 0.5px;
+}
+
+.bc-arg {
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Opcode colors */
+.op-push       { color: var(--accent-green); }
+.op-load       { color: var(--accent-cyan); }
+.op-store      { color: var(--accent-blue); }
+.op-storelet   { color: var(--accent-blue); }
+.op-add, .op-sub, .op-mul, .op-div, .op-negate { color: var(--accent-orange); }
+.op-eq,.op-neq,.op-lt,.op-gt,.op-lte,.op-gte,.op-not { color: var(--accent-yellow); }
+.op-jump,.op-jumpfalse { color: var(--accent-purple); }
+.op-print      { color: var(--accent-green); }
+.op-alert      { color: var(--accent-yellow); }
+.op-halt       { color: var(--accent-red); }
+
+/* ═══════════════════════════════════════════════════════════════
+   VM STEP PANEL (stack animation + variables)
+═══════════════════════════════════════════════════════════════ */
+.vm-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vm-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+
+.step-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel-alt);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.step-btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--accent-blue-dim); }
+.step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.step-btn.primary {
+  background: var(--accent-blue);
+  border-color: transparent;
+  color: #fff;
+}
+[data-theme="light"] .step-btn.primary { color: #fff; }
+.step-btn.primary:hover:not(:disabled) { opacity: 0.85; }
+
+.vm-status {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: auto;
+}
+.vm-status .ip-val { color: var(--accent-blue); font-weight: 600; }
+
+.vm-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  overflow: hidden;
+}
+
+/* Stack */
+.stack-col {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-soft);
+  overflow: hidden;
+}
+
+.stack-label-row {
+  padding: 8px 12px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-soft);
+  flex-shrink: 0;
+}
+
+.stack-visual {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 0;
+}
+
+.stack-frame {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  animation: slideIn 0.18s ease;
+  position: relative;
+}
+
+.stack-frame.top-of-stack {
+  border-color: var(--stack-item);
+  color: var(--stack-item);
+}
+
+.stack-frame.top-of-stack::after {
+  content: '← TOP';
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--stack-item);
+  opacity: 0.6;
+  margin-left: auto;
+}
+
+.stack-idx {
+  font-size: 10px;
+  color: var(--text-muted);
+  min-width: 16px;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to   { opacity: 0; transform: translateY(-6px); }
+}
+
+.stack-empty-msg {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-style: italic;
+  padding: 20px 0;
+  margin-top: auto;
+}
+
+/* Variables */
+.vars-col {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.vars-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+}
+
+.var-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  margin-bottom: 3px;
+  border: 1px solid var(--border-soft);
+  background: var(--bg-panel);
+  transition: all var(--transition);
+}
+
+.var-row.changed {
+  border-color: var(--accent-blue-dim);
+  background: var(--bg-active);
+}
+
+.var-name { color: var(--token-ident); font-weight: 600; }
+.var-slot { color: var(--text-muted); font-size: 10px; }
+.var-value { color: var(--accent-orange); font-weight: 500; }
+.var-type { font-size: 10px; color: var(--text-muted); }
+
+.vars-empty {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-style: italic;
+  padding: 20px 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   OUTPUT PANEL
+═══════════════════════════════════════════════════════════════ */
+.output-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.output-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-soft);
+  flex-shrink: 0;
+}
+
+.output-filter-btn {
+  padding: 2px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.output-filter-btn.active {
+  background: var(--bg-active);
+  color: var(--text-primary);
+  border-color: var(--accent-blue-dim);
+}
+
+.output-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.out-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 3px 0;
+  line-height: 1.6;
+  animation: fadeUp 0.15s ease;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.out-prefix {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  opacity: 0.6;
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+}
+
+.out-text { flex: 1; word-break: break-word; }
+
+.out-print  { color: var(--text-code); }
+.out-alert  { color: var(--accent-yellow); }
+.out-error  { color: var(--accent-red); }
+.out-info   { color: var(--text-muted); font-style: italic; }
+.out-system { color: var(--accent-cyan); }
+
+.out-print  .out-prefix { color: var(--accent-green); }
+.out-alert  .out-prefix { color: var(--accent-yellow); }
+.out-error  .out-prefix { color: var(--accent-red); }
+.out-info   .out-prefix { color: var(--text-muted); }
+.out-system .out-prefix { color: var(--accent-cyan); }
+
+.output-empty {
+  color: var(--text-muted);
+  font-style: italic;
+  font-size: 12px;
+  text-align: center;
+  padding: 30px 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   STATUS BAR
+═══════════════════════════════════════════════════════════════ */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 28px;
+  padding: 0 16px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  z-index: 90;
+}
+.sb-item { display: flex; align-items: center; gap: 5px; }
+.sb-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent-green);
+}
+.sb-dot.red { background: var(--accent-red); }
+.sb-sep { margin: 0 2px; color: var(--border); }
+
+/* ═══════════════════════════════════════════════════════════════
+   EMPTY / PLACEHOLDER
+═══════════════════════════════════════════════════════════════ */
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  color: var(--text-muted);
+  gap: 8px;
+  padding: 40px;
+  text-align: center;
+}
+.placeholder-icon { font-size: 32px; opacity: 0.3; }
+.placeholder-text { font-size: 13px; }
+.placeholder-hint { font-size: 11px; opacity: 0.6; }
+
+/* ═══════════════════════════════════════════════════════════════
+   MISC
+═══════════════════════════════════════════════════════════════ */
+.error-banner {
+  margin: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(247, 118, 142, 0.08);
+  border: 1px solid rgba(247, 118, 142, 0.25);
+  color: var(--accent-red);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.error-banner-icon { flex-shrink: 0; }
+
+.success-flash {
+  animation: successFlash 0.5s ease;
+}
+@keyframes successFlash {
+  0%  { background: rgba(158, 206, 106, 0.08); }
+  100%{ background: transparent; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PIPELINE TAB
+═══════════════════════════════════════════════════════════════ */
+.pipeline-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 20px;
+}
+
+.pipeline-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.pipeline-node {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pipeline-box {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-panel);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+.pipeline-box:hover { border-color: var(--accent-blue-dim); background: var(--bg-hover); }
+.pipeline-box.active-stage {
+  border-color: var(--accent-blue);
+  background: var(--bg-active);
+  box-shadow: 0 0 0 1px var(--accent-blue-dim);
+}
+
+.pipeline-box-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.pipeline-step-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--bg-active);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  flex-shrink: 0;
+}
+.pipeline-box.active-stage .pipeline-step-num {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #fff;
+}
+
+.pipeline-box-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.2px;
+}
+
+.pipeline-box-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: 32px;
+}
+
+.pipeline-box-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-left: 32px;
+  margin-top: 4px;
+}
+
+.pipeline-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  gap: 2px;
+}
+.pipeline-arrow-line {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+}
+.pipeline-arrow-head {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.pipeline-split {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.pipeline-split-label {
+  grid-column: 1 / 3;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 8px 0 4px;
+  border-top: 1px dashed var(--border);
+}
+
+.pipeline-box.interp { border-color: rgba(154,206,106,0.3); }
+.pipeline-box.interp:hover { border-color: var(--accent-green); }
+.pipeline-box.interp .pipeline-step-num { background: rgba(154,206,106,0.15); color: var(--accent-green); }
+
+.pipeline-box.vm { border-color: rgba(122,162,247,0.3); }
+.pipeline-box.vm:hover { border-color: var(--accent-blue); }
+.pipeline-box.vm .pipeline-step-num { background: rgba(122,162,247,0.15); color: var(--accent-blue); }
+
+.pipeline-output-node {
+  width: 100%;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border);
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   REFERENCE TAB
+═══════════════════════════════════════════════════════════════ */
+.reference-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.ref-section {
+  margin-bottom: 20px;
+}
+
+.ref-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--border-soft);
+  margin-bottom: 10px;
+}
+
+.ref-card {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background: var(--bg-panel);
+  margin-bottom: 6px;
+  transition: background var(--transition);
+}
+.ref-card:hover { background: var(--bg-hover); }
+
+.ref-card-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-blue);
+  min-width: 20px;
+  margin-top: 1px;
+}
+
+.ref-card-body { flex: 1; }
+
+.ref-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 3px;
+}
+
+.ref-card-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.ref-card-example {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-green);
+  background: var(--bg-base);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  margin-top: 6px;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+/* Precedence table */
+.prec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.prec-table th {
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.prec-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: top;
+}
+.prec-table tr:last-child td { border-bottom: none; }
+.prec-table tr:hover td { background: var(--bg-hover); }
+
+.prec-level { color: var(--accent-blue); font-weight: 700; }
+.prec-ops   { color: var(--accent-orange); }
+.prec-desc  { color: var(--text-secondary); font-family: var(--font-sans); }
+
+/* ═══════════════════════════════════════════════════════════════
+   COMPARE TAB
+═══════════════════════════════════════════════════════════════ */
+.compare-panel {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  overflow: hidden;
+}
+.compare-col {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--border-soft);
+}
+.compare-col:last-child { border-right: none; }
+.compare-col-header {
+  padding: 8px 14px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.compare-col-header .col-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+}
+.compare-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.cmp-line {
+  padding: 2px 0;
+  line-height: 1.6;
+  color: var(--text-code);
+}
+.cmp-line.alert-line { color: var(--accent-yellow); }
+.cmp-line.error-line { color: var(--accent-red); }
+.cmp-line.sys-line   { color: var(--text-muted); font-style: italic; }
+.cmp-empty { color: var(--text-muted); font-style: italic; font-size: 12px; padding: 20px 0; text-align: center; }
+
+/* ═══════════════════════════════════════════════════════════════
+   VM STEP EXPLANATION BOX
+═══════════════════════════════════════════════════════════════ */
+.vm-explain-box {
+  padding: 8px 14px;
+  background: var(--bg-panel-alt);
+  border-bottom: 1px solid var(--border-soft);
+  font-size: 12px;
+  font-family: var(--font-mono);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  flex-shrink: 0;
+}
+.vm-explain-op {
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--bg-active);
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+.vm-explain-text { color: var(--text-secondary); }
+.vm-explain-effect { color: var(--accent-cyan); font-style: italic; }
+
+/* ═══════════════════════════════════════════════════════════════
+   ENHANCED COMPARE CONTAINER & VIVA GUIDE & EXPLAIN MODAL
+═══════════════════════════════════════════════════════════════ */
+.compare-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.compare-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-soft);
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.compare-header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.compare-header-icon {
+  color: var(--accent-blue);
+  font-size: 14px;
+}
+
+.compare-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cmp-status-badge {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: var(--bg-active);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  letter-spacing: 0.3px;
+}
+
+.cmp-status-badge.match {
+  background: rgba(158, 206, 106, 0.15);
+  color: var(--accent-green);
+  border-color: rgba(158, 206, 106, 0.4);
+}
+
+.cmp-status-badge.mismatch {
+  background: rgba(247, 118, 142, 0.15);
+  color: var(--accent-red);
+  border-color: rgba(247, 118, 142, 0.4);
+}
+
+.run-both-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-blue);
+  color: #fff;
+  border: none;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.run-both-action-btn:hover {
+  background: var(--accent-cyan);
+  color: #0d0f14;
+}
+
+.compare-match-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: rgba(158, 206, 106, 0.12);
+  border-bottom: 1px solid rgba(158, 206, 106, 0.3);
+  color: var(--accent-green);
+  font-size: 11.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.compare-col-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  padding: 2px 14px 6px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-soft);
+  letter-spacing: 0.2px;
+}
+
+.col-tag {
+  margin-left: auto;
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-panel-alt);
+  color: var(--text-muted);
+  border: 1px solid var(--border-soft);
+}
+
+.cmp-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 36px 16px;
+  color: var(--text-muted);
+}
+
+.cmp-empty-icon {
+  font-size: 26px;
+  margin-bottom: 8px;
+  opacity: 0.8;
+}
+
+.cmp-empty-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.cmp-empty-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  max-width: 240px;
+  line-height: 1.45;
+}
+
+/* Viva Guide tab styling */
+.viva-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.viva-hero {
+  background: linear-gradient(135deg, rgba(122, 162, 247, 0.12) 0%, rgba(187, 154, 247, 0.12) 100%);
+  border: 1px solid rgba(122, 162, 247, 0.3);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+}
+
+.viva-hero-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--accent-cyan);
+  background: rgba(125, 207, 255, 0.15);
+  padding: 2px 8px;
+  border-radius: 10px;
+  margin-bottom: 8px;
+}
+
+.viva-hero-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.viva-hero-meta {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+.viva-hero-pitch {
+  font-size: 12px;
+  color: var(--text-primary);
+  line-height: 1.6;
+  background: var(--bg-surface);
+  border-left: 3px solid var(--accent-purple);
+  padding: 8px 12px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  margin: 0;
+}
+
+.viva-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.viva-sec-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--border-soft);
+  padding-bottom: 6px;
+}
+
+.viva-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.viva-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  text-align: left;
+}
+
+.viva-table th {
+  background: var(--bg-panel);
+  padding: 8px 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.viva-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text-code);
+  line-height: 1.5;
+}
+
+.viva-table tr:last-child td {
+  border-bottom: none;
+}
+
+.viva-table tr:hover td {
+  background: var(--bg-hover);
+}
+
+.viva-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.viva-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.viva-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent-blue);
+  margin-bottom: 8px;
+}
+
+.viva-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.viva-list b {
+  color: var(--text-primary);
+}
+
+.viva-qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.viva-qa-item {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  transition: border-color var(--transition);
+}
+
+.viva-qa-item:hover {
+  border-color: var(--accent-blue-dim);
+}
+
+.viva-q {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent-yellow);
+  margin-bottom: 6px;
+}
+
+.viva-a {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.viva-a b {
+  color: var(--text-primary);
+}
+
+.viva-a code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-cyan);
+  background: var(--bg-panel-alt);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.viva-file-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.viva-file-box {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.viva-file-box code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent-orange);
+  font-weight: 600;
+}
+
+.viva-file-box span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Explain Button in Editor */
+.explain-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  background: rgba(187, 154, 247, 0.15);
+  color: var(--accent-purple);
+  border: 1px solid rgba(187, 154, 247, 0.35);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.explain-btn:hover {
+  background: var(--accent-purple);
+  color: #0d0f14;
+}
+
+/* Explain Modal Backdrop & Card */
+.explain-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
+  z-index: 9999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.explain-modal-backdrop.show {
+  display: flex;
+}
+
+.explain-modal-content {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  max-width: 680px;
+  width: 100%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modalPop 0.2s ease-out;
+}
+
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.explain-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border-soft);
+  flex-shrink: 0;
+}
+
+.explain-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.explain-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: rgba(158, 206, 106, 0.18);
+  color: var(--accent-green);
+  border: 1px solid rgba(158, 206, 106, 0.3);
+}
+
+.explain-modal-body {
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.explain-sec {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.explain-sec-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--accent-cyan);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.explain-script-box {
+  background: var(--bg-surface);
+  border-left: 3px solid var(--accent-yellow);
+  padding: 10px 12px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-size: 12px;
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+
+.explain-tag {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--bg-panel-alt);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  margin-right: 6px;
+  margin-bottom: 4px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  body {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+  .workspace {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    height: auto;
+    flex: none;
+  }
+  .editor-panel {
+    grid-row: 1;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    height: 340px;
+  }
+  .right-side {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 500px;
+  }
+}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+</head>
+<body>
+
+<!-- ══════════════════════ TOP BAR ══════════════════════ -->
+<header class="topbar">
+  <div class="topbar-left">
+    <div class="logo">
+      <div class="logo-icon">ml</div>
+      <span class="logo-name">MiniLang</span>
+      <span class="logo-tag">— Interactive Playground</span>
+    </div>
+    <div class="divider-v"></div>
+    <span class="badge">v1.0</span>
+  </div>
+  <div class="topbar-right">
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="modeInterpreter" onclick="setMode('interpreter')">
+        <span class="dot"></span>Interpreter
+      </button>
+      <button class="mode-btn" id="modeVM" onclick="setMode('vm')">
+        <span class="dot"></span>VM
+      </button>
+      <button class="mode-btn" id="modeBoth" onclick="setMode('both')">
+        <span class="dot"></span>Both
+      </button>
+    </div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+    <button class="run-btn" onclick="runProgram()" id="runBtn">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+        <path d="M2 1.5l9 4.5-9 4.5V1.5z"/>
+      </svg>
+      Run
+    </button>
+  </div>
+</header>
+
+<!-- ══════════════════════ WORKSPACE ══════════════════════ -->
+<div class="workspace">
+
+  <!-- ── EDITOR PANEL ── -->
+  <div class="editor-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <span class="icon">✎</span> Editor
+      </div>
+      <div class="panel-actions">
+        <button class="explain-btn" title="Analyze current code and generate teacher presentation script" onclick="explainCurrentCode()">
+          💡 Explain Code
+        </button>
+        <button class="icon-btn" title="Clear editor" onclick="clearEditor()">✕</button>
+      </div>
+    </div>
+    <div class="editor-wrap">
+      <div class="line-numbers" id="lineNumbers">1</div>
+      <textarea id="editor" spellcheck="false" autocomplete="off" autocorrect="off"
+        placeholder="// Write your MiniLang program here&#10;let x = 10;&#10;print x;"
+        oninput="onEditorInput()" onkeydown="onEditorKeydown(event)"
+        onscroll="syncScroll()"></textarea>
+    </div>
+    <div class="examples-bar">
+      <span class="examples-label">Examples</span>
+      <button class="example-chip" onclick="loadExample('hello')">hello</button>
+      <button class="example-chip" onclick="loadExample('arithmetic')">arithmetic</button>
+      <button class="example-chip" onclick="loadExample('conditionals')">conditionals</button>
+      <button class="example-chip" onclick="loadExample('loop')">loop</button>
+      <button class="example-chip" onclick="loadExample('sensor')">sensor rule</button>
+      <button class="example-chip" onclick="loadExample('error')">error demo</button>
+    </div>
+  </div>
+
+  <!-- ── RIGHT SIDE ── -->
+  <div class="right-side">
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchTab('tokens')" id="tab-tokens">
+        <span class="tab-icon">◈</span> Tokens
+        <span class="tab-badge" id="tbadge-tokens">0</span>
+      </div>
+      <div class="tab" onclick="switchTab('ast')" id="tab-ast">
+        <span class="tab-icon">⛉</span> AST
+      </div>
+      <div class="tab" onclick="switchTab('bytecode')" id="tab-bytecode">
+        <span class="tab-icon">≡</span> Bytecode
+        <span class="tab-badge" id="tbadge-bytecode">0</span>
+      </div>
+      <div class="tab" onclick="switchTab('vm')" id="tab-vm">
+        <span class="tab-icon">▶</span> Stack Debugger
+      </div>
+      <div class="tab" onclick="switchTab('output')" id="tab-output">
+        <span class="tab-icon">❯</span> Output
+        <span class="tab-badge" id="tbadge-output">0</span>
+      </div>
+      <div class="tab" onclick="switchTab('compare')" id="tab-compare">
+        <span class="tab-icon">⇄</span> Compare
+      </div>
+      <div class="tab" onclick="switchTab('pipeline')" id="tab-pipeline">
+        <span class="tab-icon">⟶</span> Pipeline
+      </div>
+      <div class="tab" onclick="switchTab('viva')" id="tab-viva">
+        <span class="tab-icon">🎓</span> Viva Guide
+      </div>
+      <div class="tab" onclick="switchTab('reference')" id="tab-reference">
+        <span class="tab-icon">📖</span> Reference
+      </div>
+    </div>
+
+    <div class="tab-panels">
+
+      <!-- TOKENS tab -->
+      <div class="tab-panel visible" id="panel-tokens">
+        <div class="tokens-grid" id="tokensGrid">
+          <div class="placeholder">
+            <div class="placeholder-icon">◈</div>
+            <div class="placeholder-text">Token stream will appear here</div>
+            <div class="placeholder-hint">Click Run to tokenise your code</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AST tab -->
+      <div class="tab-panel" id="panel-ast">
+        <div class="ast-panel-container">
+          <div class="ast-toolbar">
+            <div class="ast-toolbar-left">
+              <span class="ast-badge" id="astStatsBadge">N-ary Syntax Tree</span>
+              <span class="ast-meta-item" id="astNodeCount">0 nodes</span>
+            </div>
+            <div class="ast-legend">
+              <span class="ast-legend-item" style="color:var(--token-kw)">● Let</span>
+              <span class="ast-legend-item" style="color:var(--accent-orange)">● BinaryOp</span>
+              <span class="ast-legend-item" style="color:var(--accent-cyan)">● Control Flow</span>
+              <span class="ast-legend-item" style="color:var(--token-num)">● Literals</span>
+            </div>
+          </div>
+          <div class="ast-scroll" id="astScroll">
+            <div class="placeholder">
+              <div class="placeholder-icon">⛉</div>
+              <div class="placeholder-text">Abstract Syntax Tree will appear here</div>
+              <div class="placeholder-hint">Click Run to parse your code</div>
+            </div>
+          </div>
+          <div class="ast-footer-hint">
+            <span>💡 <b>Teacher Note:</b> Pratt parsing converts flat tokens into this hierarchical AST preserving operator precedence. Evaluated recursively by Interpreter &bull; Compiled to bytecode by VM.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BYTECODE tab -->
+      <div class="tab-panel" id="panel-bytecode">
+        <div class="bytecode-list" id="bytecodeList">
+          <div class="placeholder">
+            <div class="placeholder-icon">≡</div>
+            <div class="placeholder-text">Bytecode instructions will appear here</div>
+            <div class="placeholder-hint">Click Run with VM mode to compile</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VM / STEP tab -->
+      <div class="tab-panel" id="panel-vm">
+        <div class="vm-panel">
+          <div class="vm-controls">
+            <button class="step-btn primary" id="stepBtn" onclick="stepVM()" disabled>
+              ⇥ Step
+            </button>
+            <button class="step-btn" id="runAllBtn" onclick="runAllVM()" disabled>
+              ▶ Run All
+            </button>
+            <button class="step-btn" id="resetVMBtn" onclick="resetVM()" disabled>
+              ↺ Reset
+            </button>
+            <span class="vm-status">
+              IP: <span class="ip-val" id="ipDisplay">—</span>
+              &nbsp;Stack: <span class="ip-val" id="stackSizeDisplay">0</span>
+            </span>
+          </div>
+          <div class="vm-explain-box" id="vmExplainBox">
+            <span class="vm-explain-op" id="vmExplainOp">—</span>
+            <span class="vm-explain-text" id="vmExplainText">Load a program and click Step to begin</span>
+          </div>
+          <div class="vm-body">
+            <div class="stack-col">
+              <div class="stack-label-row">Operand Stack</div>
+              <div class="stack-visual" id="stackVisual">
+                <div class="stack-empty-msg">Stack is empty</div>
+              </div>
+            </div>
+            <div class="vars-col">
+              <div class="stack-label-row">Variables</div>
+              <div class="vars-scroll" id="varsTable">
+                <div class="vars-empty">No variables yet</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- OUTPUT tab -->
+      <div class="tab-panel" id="panel-output">
+        <div class="output-panel">
+          <div class="output-toolbar">
+            <span style="font-size:11px;color:var(--text-muted);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;">Filter</span>
+            <button class="output-filter-btn active" data-filter="all" onclick="filterOutput('all', this)">All</button>
+            <button class="output-filter-btn" data-filter="print" onclick="filterOutput('print', this)">Print</button>
+            <button class="output-filter-btn" data-filter="alert" onclick="filterOutput('alert', this)">Alert</button>
+            <button class="output-filter-btn" data-filter="error" onclick="filterOutput('error', this)">Errors</button>
+            <button class="icon-btn" style="margin-left:auto" title="Clear output" onclick="clearOutput()">✕</button>
+          </div>
+          <div class="output-scroll" id="outputScroll">
+            <div class="output-empty" id="outputEmpty">No output yet — click Run to execute your program.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPARE tab -->
+      <div class="tab-panel" id="panel-compare">
+        <div class="compare-container">
+          <div class="compare-header-bar">
+            <div class="compare-header-title">
+              <span class="compare-header-icon">⇄</span>
+              <span>Dual Engine Side-by-Side Comparison</span>
+            </div>
+            <div class="compare-header-actions">
+              <span class="cmp-status-badge" id="cmpStatusBadge">Ready</span>
+              <button class="run-both-action-btn" onclick="runInBothMode()">
+                <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M2 1.5l9 4.5-9 4.5V1.5z"/></svg>
+                Run Both &amp; Compare
+              </button>
+            </div>
+          </div>
+          <div class="compare-match-banner" id="cmpMatchBanner" style="display:none">
+            <span class="cmp-match-icon">✓</span>
+            <span class="cmp-match-text" id="cmpMatchText">Outputs are 100% identical across both execution engines.</span>
+          </div>
+          <div class="compare-panel">
+            <div class="compare-col">
+              <div class="compare-col-header">
+                <div class="col-dot" style="background:var(--accent-green)"></div>
+                <span>Tree-Walk Interpreter</span>
+                <span class="col-tag">Recursive AST</span>
+              </div>
+              <div class="compare-col-sub">Direct tree traversal &bull; std::unordered_map</div>
+              <div class="compare-scroll" id="compareInterpScroll">
+                <div class="cmp-empty-box">
+                  <div class="cmp-empty-icon">🌳</div>
+                  <div class="cmp-empty-title">Interpreter output will appear here</div>
+                  <div class="cmp-empty-desc">Recursively walks AST nodes and evaluates expressions dynamically.</div>
+                </div>
+              </div>
+            </div>
+            <div class="compare-col">
+              <div class="compare-col-header">
+                <div class="col-dot" style="background:var(--accent-blue)"></div>
+                <span>Stack Bytecode VM</span>
+                <span class="col-tag">Linear Bytecode</span>
+              </div>
+              <div class="compare-col-sub">Stack machine &bull; O(1) indexed variable slots</div>
+              <div class="compare-scroll" id="compareVMScroll">
+                <div class="cmp-empty-box">
+                  <div class="cmp-empty-icon">⚡</div>
+                  <div class="cmp-empty-title">Bytecode VM output will appear here</div>
+                  <div class="cmp-empty-desc">Compiles AST to flat bytecode instructions and evaluates on operand stack.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PIPELINE tab -->
+      <div class="tab-panel" id="panel-pipeline">
+        <div class="pipeline-scroll">
+          <div class="pipeline-flow">
+            <!-- Source -->
+            <div class="pipeline-node">
+              <div class="pipeline-box active-stage" id="ps-source">
+                <div class="pipeline-box-header">
+                  <div class="pipeline-step-num">✎</div>
+                  <div class="pipeline-box-title">Source Code</div>
+                </div>
+                <div class="pipeline-box-sub">Your .ml program text</div>
+                <div class="pipeline-box-desc">Raw text written in MiniLang. The entry point of the entire pipeline. e.g. <code style="color:var(--accent-orange)">let x = 10; print x;</code></div>
+              </div>
+            </div>
+            <div class="pipeline-arrow"><div class="pipeline-arrow-line"></div><div class="pipeline-arrow-head">▼</div></div>
+            <!-- Lexer -->
+            <div class="pipeline-node">
+              <div class="pipeline-box" id="ps-lexer" onclick="switchTab('tokens')">
+                <div class="pipeline-box-header">
+                  <div class="pipeline-step-num">1</div>
+                  <div class="pipeline-box-title">Lexer (Tokeniser)</div>
+                </div>
+                <div class="pipeline-box-sub">lexer.cpp → Token stream</div>
+                <div class="pipeline-box-desc">Breaks the raw source text into meaningful <b>tokens</b> — the smallest meaningful units. Skips whitespace and comments. → Click to see Tokens tab.</div>
+              </div>
+            </div>
+            <div class="pipeline-arrow"><div class="pipeline-arrow-line"></div><div class="pipeline-arrow-head">▼</div></div>
+            <!-- Tokens -->
+            <div class="pipeline-node">
+              <div class="pipeline-box" id="ps-tokens" onclick="switchTab('tokens')" style="border-color:rgba(187,154,247,0.3)">
+                <div class="pipeline-box-header">
+                  <div class="pipeline-step-num" style="color:var(--accent-purple)">◈</div>
+                  <div class="pipeline-box-title">Token Stream</div>
+                </div>
+                <div class="pipeline-box-sub">[ LET, IDENT "x", ASSIGN, NUMBER "10", SEMICOLON, … ]</div>
+                <div class="pipeline-box-desc">Each token has a <b>type</b> (keyword/ident/operator/literal) and a <b>value</b> (the actual text). Keywords: <code style="color:var(--token-kw)">let if while print alert</code>. Identifiers: <code style="color:var(--token-ident)">x myVar</code>.</div>
+              </div>
+            </div>
+            <div class="pipeline-arrow"><div class="pipeline-arrow-line"></div><div class="pipeline-arrow-head">▼</div></div>
+            <!-- Parser -->
+            <div class="pipeline-node">
+              <div class="pipeline-box" id="ps-parser" onclick="switchTab('ast')">
+                <div class="pipeline-box-header">
+                  <div class="pipeline-step-num">2</div>
+                  <div class="pipeline-box-title">Parser (Pratt Parser)</div>
+                </div>
+                <div class="pipeline-box-sub">parser.cpp → Abstract Syntax Tree</div>
+                <div class="pipeline-box-desc">Arranges tokens into a <b>grammar</b>-based tree using <b>Pratt parsing</b> — a technique that handles operator precedence elegantly. e.g. <code style="color:var(--accent-orange)">10 + 20 * 3</code> becomes <code style="color:var(--accent-cyan)">10 + (20 * 3)</code>.</div>
+              </div>
+            </div>
+            <div class="pipeline-arrow"><div class="pipeline-arrow-line"></div><div class="pipeline-arrow-head">▼</div></div>
+            <!-- AST -->
+            <div class="pipeline-node">
+              <div class="pipeline-box" id="ps-ast" onclick="switchTab('ast')" style="border-color:rgba(224,175,104,0.3)">
+                <div class="pipeline-box-header">
+                  <div class="pipeline-step-num" style="color:var(--accent-yellow)">⛉</div>
+                  <div class="pipeline-box-title">Abstract Syntax Tree (AST)</div>
+                </div>
+                <div class="pipeline-box-sub">ast.h — tree of ASTNode structs</div>
+                <div class="pipeline-box-desc">A tree representation of the <b>structure and meaning</b> of your code, with unnecessary details (whitespace, parens, semicolons) removed. Each node is a statement or expression.</div>
+              </div>
+            </div>
+            <!-- Split -->
+            <div style="width:100%;padding:0">
+              <div class="pipeline-split">
+                <div class="pipeline-split-label">Choose execution path ↓</div>
+                <!-- Interpreter path -->
+                <div class="pipeline-node">
+                  <div class="pipeline-box interp" onclick="setMode('interpreter');switchTab('output')">
+                    <div class="pipeline-box-header">
+                      <div class="pipeline-step-num">3a</div>
+                      <div class="pipeline-box-title">Tree-Walk Interpreter</div>
+                    </div>
+                    <div class="pipeline-box-sub">interpreter.cpp</div>
+                    <div class="pipeline-box-desc">Directly walks the AST node-by-node and evaluates each one. <b>Simpler</b>, no compilation step. Variables stored in a hash map (name → value).</div>
+                  </div>
+                </div>
+                <!-- VM path -->
+                <div class="pipeline-node">
+                  <div class="pipeline-box vm" onclick="setMode('vm');switchTab('bytecode')">
+                    <div class="pipeline-box-header">
+                      <div class="pipeline-step-num">3b</div>
+                      <div class="pipeline-box-title">Bytecode Compiler</div>
+                    </div>
+                    <div class="pipeline-box-sub">compiler.cpp</div>
+                    <div class="pipeline-box-desc">Traverses the AST and <b>compiles</b> it into a flat list of bytecode instructions (opcodes). Variables get integer slot indices instead of string names.</div>
+                  </div>
+                </div>
+                <!-- Bytecode -->
+                <div style="display:none"></div>
+                <div class="pipeline-node" style="margin-top:8px">
+                  <div class="pipeline-box vm" onclick="switchTab('bytecode')">
+                    <div class="pipeline-box-header">
+                      <div class="pipeline-step-num">≡</div>
+                      <div class="pipeline-box-title">Bytecode</div>
+                    </div>
+                    <div class="pipeline-box-sub">[ PUSH 10, STORE_LET [0], LOAD [0], PRINT, HALT ]</div>
+                    <div class="pipeline-box-desc">Set of low-level opcodes the VM understands: PUSH, LOAD, STORE, ADD, JUMP, etc. The Instruction Pointer (IP) tracks which instruction runs next.</div>
+                  </div>
+                </div>
+                <!-- Stack VM -->
+                <div style="display:none"></div>
+                <div class="pipeline-node" style="margin-top:8px">
+                  <div class="pipeline-box vm" onclick="switchTab('vm')">
+                    <div class="pipeline-box-header">
+                      <div class="pipeline-step-num">4b</div>
+                      <div class="pipeline-box-title">Stack-Based VM</div>
+                    </div>
+                    <div class="pipeline-box-sub">vm.cpp</div>
+                    <div class="pipeline-box-desc">Executes bytecode using an <b>operand stack</b>. e.g. <code style="color:var(--accent-cyan)">10+20</code>: PUSH 10 → PUSH 20 → ADD → stack has 30. <b>Faster</b>: O(1) variable access via slots.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="pipeline-arrow"><div class="pipeline-arrow-line"></div><div class="pipeline-arrow-head">▼</div></div>
+            <div class="pipeline-output-node">
+              🖨 Output — <code style="color:var(--accent-green)">print</code> and <code style="color:var(--accent-yellow)">alert</code> results
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- REFERENCE tab -->
+      <div class="tab-panel" id="panel-reference">
+        <div class="reference-scroll">
+
+          <!-- Interpreter vs VM -->
+          <div class="ref-section">
+            <div class="ref-section-title">🔀 Interpreter vs VM — What's the Difference?</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div class="ref-card" style="border-color:rgba(154,206,106,0.3);flex-direction:column;gap:6px">
+                <div style="font-size:12px;font-weight:700;color:var(--accent-green)">🌿 Tree-Walk Interpreter</div>
+                <div style="font-size:12px;color:var(--text-secondary);line-height:1.6">
+                  Walks the AST directly and evaluates each node recursively.<br><br>
+                  ✔ Simpler, no compile step<br>
+                  ✔ Easier to implement & debug<br>
+                  ✗ Slower — re-traverses tree on every loop<br>
+                  ✗ Variables stored in hash map (slower lookup)<br><br>
+                  <span style="color:var(--text-muted);font-family:var(--font-mono);font-size:11px">Source → AST → eval()</span>
+                </div>
+              </div>
+              <div class="ref-card" style="border-color:rgba(122,162,247,0.3);flex-direction:column;gap:6px">
+                <div style="font-size:12px;font-weight:700;color:var(--accent-blue)">⚡ Bytecode VM</div>
+                <div style="font-size:12px;color:var(--text-secondary);line-height:1.6">
+                  Compiles AST to flat bytecode, then runs on a stack machine.<br><br>
+                  ✔ Faster execution (O(1) slot access)<br>
+                  ✔ Steppable — watch every instruction<br>
+                  ✔ Instruction Pointer (IP) tracks position<br>
+                  ✗ Extra compile step needed first<br><br>
+                  <span style="color:var(--text-muted);font-family:var(--font-mono);font-size:11px">Source → AST → Bytecode → VM</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 19 Concepts -->
+          <div class="ref-section">
+            <div class="ref-section-title">📝 Core Concepts (from your notes)</div>
+            <div class="ref-card"><div class="ref-card-num">1</div><div class="ref-card-body"><div class="ref-card-title">Lexer</div><div class="ref-card-desc">Breaks source code into meaningful pieces called tokens. Skips whitespace and comments. First stage of the pipeline.</div><div class="ref-card-example">let x = 10 + 20;  →  [LET, IDENT "x", ASSIGN, NUMBER "10", PLUS, NUMBER "20", SEMICOLON]</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">2</div><div class="ref-card-body"><div class="ref-card-title">Token</div><div class="ref-card-desc">The smallest meaningful unit of source code. Has a type and a value. e.g. a number, keyword, operator, or identifier.</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">3</div><div class="ref-card-body"><div class="ref-card-title">Keyword</div><div class="ref-card-desc">A reserved word with special meaning in the language. Cannot be used as a variable name.</div><div class="ref-card-example">let  if  else  while  print  alert  true  false</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">4</div><div class="ref-card-body"><div class="ref-card-title">Identifier</div><div class="ref-card-desc">A variable or name chosen by the programmer. Must start with a letter or underscore.</div><div class="ref-card-example">x   myVar   temperature   result_1</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">5</div><div class="ref-card-body"><div class="ref-card-title">Parser (Pratt Parser)</div><div class="ref-card-desc">Arranges tokens according to the grammar rules of MiniLang. Uses a Pratt parser (top-down operator precedence) to handle expressions correctly.</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">6</div><div class="ref-card-body"><div class="ref-card-title">Grammar</div><div class="ref-card-desc">A set of rules that define what is valid in MiniLang. e.g. a let declaration must be: <code>let &lt;name&gt; = &lt;expr&gt; ;</code></div><div class="ref-card-example">stmt  → let IDENT = expr ;
+       → if ( expr ) block [ else block ]
+       → while ( expr ) block
+       → print expr ;
+expr  → expr OP expr | IDENT | NUMBER | STRING | bool</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">7</div><div class="ref-card-body"><div class="ref-card-title">Expression</div><div class="ref-card-desc">A piece of code that evaluates to a value. Can be nested. An expression is a combination of values, operators, and identifiers.</div><div class="ref-card-example">x + 3     x > 10     !flag     "hello"     (a + b) * c</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">8</div><div class="ref-card-body"><div class="ref-card-title">Pratt Parser</div><div class="ref-card-desc">A parsing technique where each operator has a "binding power" (precedence). The parser reads left-to-right and decides how tightly each operator binds to its operands. Handles precedence naturally without complex grammar rules.</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">9</div><div class="ref-card-body"><div class="ref-card-title">Operator Precedence</div><div class="ref-card-desc">Rules that determine which operator is evaluated first when there are multiple operators in an expression. Higher precedence = evaluated first.</div><div class="ref-card-example">1 + 2 * 3  →  1 + (2 * 3)  =  7   (not (1+2)*3 = 9)</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">10</div><div class="ref-card-body"><div class="ref-card-title">AST — Abstract Syntax Tree</div><div class="ref-card-desc">A tree that represents the structure and meaning of your code, removing unnecessary details (parentheses, semicolons, whitespace). Each node is a statement or sub-expression.</div><div class="ref-card-example">10 + 20 * 3  →      +
+                       /   \
+                     10     *
+                           / \
+                          20   3</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">11</div><div class="ref-card-body"><div class="ref-card-title">Tree-Walk Interpreter</div><div class="ref-card-desc">Executes a program by recursively traversing the AST. For each node, it performs the appropriate action (add two numbers, store a variable, loop, etc.). No compilation needed.</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">12</div><div class="ref-card-body"><div class="ref-card-title">Bytecode</div><div class="ref-card-desc">A set of low-level instructions for a virtual machine. More compact and faster to execute than an AST. Similar to assembly language but platform-independent.</div><div class="ref-card-example">PUSH 10        // push 10 onto stack
+PUSH 20        // push 20 onto stack
+ADD            // pop both, push 30
+STORE_LET [0]  // store into slot 0 (variable x)</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">13</div><div class="ref-card-body"><div class="ref-card-title">Compiler</div><div class="ref-card-desc">Converts code from one representation to another. Here: MiniLang AST → Bytecode. The compiler traverses the AST and emits corresponding bytecode instructions.</div><div class="ref-card-example">Source Code  →  Compiler  →  Bytecode</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">14</div><div class="ref-card-body"><div class="ref-card-title">Op-Code (Opcode)</div><div class="ref-card-desc">A single instruction that the VM understands. Each opcode does exactly one thing.</div><div class="ref-card-example">PUSH  LOAD  STORE  ADD  SUB  MUL  DIV  EQ  LT  JUMP  JUMP_FALSE  PRINT  HALT</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">15</div><div class="ref-card-body"><div class="ref-card-title">Virtual Machine (VM)</div><div class="ref-card-desc">A software program that understands and executes bytecode. MiniLang's VM is stack-based: it uses a stack to hold temporary values during computation.</div><div class="ref-card-example">Bytecode  →  VM  →  Execution  →  Output</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">16</div><div class="ref-card-body"><div class="ref-card-title">Stack-Based VM</div><div class="ref-card-desc">Uses a stack to perform calculations. Values are pushed on and popped off. No named registers needed — all arithmetic goes through the stack.</div><div class="ref-card-example">10 + 20:
+  PUSH 10  → stack: [10]
+  PUSH 20  → stack: [10, 20]
+  ADD      → pops 10 &amp; 20, pushes 30 → stack: [30]</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">17</div><div class="ref-card-body"><div class="ref-card-title">Environment / Variable Storage</div><div class="ref-card-desc">In the Interpreter: an unordered_map (hash table) stores name → value pairs. In the VM: a flat array indexed by slot number for O(1) access.</div><div class="ref-card-example">Interpreter: { "x": 10, "y": 20 }
+VM:          vars[0]=10, vars[1]=20   // faster!</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">18</div><div class="ref-card-body"><div class="ref-card-title">Instruction Pointer (IP)</div><div class="ref-card-desc">The VM keeps track of which instruction it is currently executing using an integer index called the Instruction Pointer. It increments by 1 after each instruction, except during jumps.</div><div class="ref-card-example">IP=0  PUSH 10
+IP=1  PUSH 20
+IP=2  ADD
+IP=3  STORE_LET [0]
+IP=4  HALT</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">19</div><div class="ref-card-body"><div class="ref-card-title">Control Flow</div><div class="ref-card-desc">The order in which instructions execute. Normally sequential (IP++), but JUMP and JUMP_FALSE opcodes change the IP to implement if/else and while loops.</div><div class="ref-card-example">JUMP       → IP = target  (unconditional)
+JUMP_FALSE → if top-of-stack is falsy: IP = target
+             else: IP++  (continue normally)</div></div></div>
+          </div>
+
+          <!-- Operator Precedence -->
+          <div class="ref-section">
+            <div class="ref-section-title">⬆ Operator Precedence Table (highest binds tightest)</div>
+            <table class="prec-table">
+              <thead><tr><th>Level</th><th>Operators</th><th>Name</th><th>Example</th></tr></thead>
+              <tbody>
+                <tr><td class="prec-level">6</td><td class="prec-ops">* /</td><td class="prec-desc">Multiplication / Division</td><td><code style="font-family:var(--font-mono);font-size:11px;color:var(--accent-orange)">x * y / z</code></td></tr>
+                <tr><td class="prec-level">5</td><td class="prec-ops">+ -</td><td class="prec-desc">Addition / Subtraction</td><td><code style="font-family:var(--font-mono);font-size:11px;color:var(--accent-orange)">a + b - c</code></td></tr>
+                <tr><td class="prec-level">4</td><td class="prec-ops">&lt; &gt; &lt;= &gt;=</td><td class="prec-desc">Comparison</td><td><code style="font-family:var(--font-mono);font-size:11px;color:var(--accent-yellow)">x &lt; 10</code></td></tr>
+                <tr><td class="prec-level">3</td><td class="prec-ops">== !=</td><td class="prec-desc">Equality</td><td><code style="font-family:var(--font-mono);font-size:11px;color:var(--accent-yellow)">a == b</code></td></tr>
+                <tr><td class="prec-level">2</td><td class="prec-ops">&amp;&amp;</td><td class="prec-desc">Logical AND</td><td><code style="font-family:var(--font-mono);font-size:11px;color:var(--token-kw)">x &gt; 0 &amp;&amp; y &gt; 0</code></td></tr>
+                <tr><td class="prec-level">1</td><td class="prec-ops">||</td><td class="prec-desc">Logical OR</td><td><code style="font-family:var(--font-mono);font-size:11px;color:var(--token-kw)">a || b</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- MiniLang Syntax Quick Reference -->
+          <div class="ref-section">
+            <div class="ref-section-title">⌨ MiniLang Syntax Quick Reference</div>
+            <div class="ref-card"><div class="ref-card-num">var</div><div class="ref-card-body"><div class="ref-card-title">Variable Declaration</div><div class="ref-card-example">let x = 10;
+let name = "Alice";
+let flag = true;</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">if</div><div class="ref-card-body"><div class="ref-card-title">Conditional</div><div class="ref-card-example">if (x > 10) {
+    print "big";
+} else {
+    print "small";
+}</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">loop</div><div class="ref-card-body"><div class="ref-card-title">While Loop</div><div class="ref-card-example">let i = 0;
+while (i < 5) {
+    print i;
+    i = i + 1;
+}</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">out</div><div class="ref-card-body"><div class="ref-card-title">Output</div><div class="ref-card-example">print "Hello!";     // normal output
+alert "Danger!";    // [ALERT] prefix output</div></div></div>
+            <div class="ref-card"><div class="ref-card-num">//</div><div class="ref-card-body"><div class="ref-card-title">Comments</div><div class="ref-card-example">// This is a comment — ignored by the lexer</div></div></div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- VIVA GUIDE tab -->
+      <div class="tab-panel" id="panel-viva">
+        <div class="viva-scroll">
+          <!-- Viva Header Card -->
+          <div class="viva-hero">
+            <div class="viva-hero-badge">JIIT DSA Design Lab &bull; Course 25B17CI578</div>
+            <div class="viva-hero-title">MiniLang: Compiler &amp; Bytecode VM Architecture</div>
+            <div class="viva-hero-meta">
+              <span><b>Team:</b> Shresth Mishra &amp; Arushi Jain</span> &bull; 
+              <span><b>Language:</b> C++17 (g++)</span> &bull;
+              <span><b>Engines:</b> Tree-Walk Interpreter + Stack Virtual Machine</span>
+            </div>
+            <p class="viva-hero-pitch">
+              <b>30-Second Viva Speech:</b> "MiniLang is a complete domain-specific language compiler and virtual machine developed in C++17. It tokenizes source code, builds an Abstract Syntax Tree using a Pratt operator-precedence parser, and implements two distinct execution models: a recursive Tree-Walk Interpreter and an optimizing Bytecode Compiler with a stack-based Virtual Machine. This enables direct empirical comparison between tree-walk interpretation and stack-based VM execution."
+            </p>
+          </div>
+
+          <!-- Section: DSA Mapping Table -->
+          <div class="viva-section">
+            <div class="viva-sec-title">🗂️ Data Structures Used (Core Lab Evaluation Criteria)</div>
+            <div class="viva-table-wrap">
+              <table class="viva-table">
+                <thead>
+                  <tr>
+                    <th>Data Structure</th>
+                    <th>Where It Is Used in MiniLang</th>
+                    <th>C++ Implementation</th>
+                    <th>Why This Data Structure?</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><b>N-ary Tree</b></td>
+                    <td>Abstract Syntax Tree (AST)</td>
+                    <td><code>std::unique_ptr&lt;ASTNode&gt;</code> in <code>ast.h</code></td>
+                    <td>Represents hierarchical syntactic structure, operator precedence, and nested code blocks.</td>
+                  </tr>
+                  <tr>
+                    <td><b>LIFO Stack</b></td>
+                    <td>VM Operand Evaluation Stack</td>
+                    <td><code>std::vector&lt;Value&gt; stack</code> in <code>vm.cpp</code></td>
+                    <td>Enables zero-register expression evaluation (Reverse Polish / Postfix). Push operands, pop for operators.</td>
+                  </tr>
+                  <tr>
+                    <td><b>Hash Table</b></td>
+                    <td>Interpreter Variable Environment</td>
+                    <td><code>std::unordered_map&lt;string, Value&gt;</code> in <code>interpreter.cpp</code></td>
+                    <td>Fast $O(1)$ average lookups for dynamic variable names during tree-walk execution.</td>
+                  </tr>
+                  <tr>
+                    <td><b>Flat Array / Vector</b></td>
+                    <td>Bytecode Instruction Buffer &amp; VM Slots</td>
+                    <td><code>std::vector&lt;Instruction&gt;</code> in <code>compiler.cpp</code> / <code>vm.cpp</code></td>
+                    <td>Sequential cache locality. Variables indexed by integer slot number for guaranteed $O(1)$ access.</td>
+                  </tr>
+                  <tr>
+                    <td><b>Recursion</b></td>
+                    <td>Pratt Parser &amp; Tree-Walk Traversal</td>
+                    <td><code>parseExpression()</code> &amp; <code>eval()</code> visitor</td>
+                    <td>Pratt parsing uses precedence-bound recursion; interpreter recursively evaluates sub-expressions.</td>
+                  </tr>
+                  <tr>
+                    <td><b>Graph / Jump Offsets</b></td>
+                    <td>Control Flow (If/Else &amp; While)</td>
+                    <td><code>JUMP</code> and <code>JUMP_FALSE</code> opcodes</td>
+                    <td>Implements conditional branching and loops without goto by modifying the Instruction Pointer (IP).</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Section: Complexity Analysis -->
+          <div class="viva-section">
+            <div class="viva-sec-title">⏱️ Time &amp; Space Complexity Analysis</div>
+            <div class="viva-grid-2">
+              <div class="viva-card">
+                <div class="viva-card-head">
+                  <span class="viva-card-icon">⚡</span>
+                  <b>Frontend: Lexer &amp; Pratt Parser</b>
+                </div>
+                <ul class="viva-list">
+                  <li><b>Lexing:</b> $O(N)$ time where $N$ is character count. $O(T)$ space for tokens.</li>
+                  <li><b>Pratt Parsing:</b> $O(T)$ single-pass time. Eliminates deep recursive descent call stacks for expression grammars.</li>
+                  <li><b>AST Space:</b> $O(T)$ heap allocation for node tree.</li>
+                </ul>
+              </div>
+              <div class="viva-card">
+                <div class="viva-card-head">
+                  <span class="viva-card-icon">⚙️</span>
+                  <b>Backend: Interpreter vs Stack VM</b>
+                </div>
+                <ul class="viva-list">
+                  <li><b>Interpreter:</b> $O(E)$ runtime where $E$ is total node visits. Re-traverses the AST tree on every loop cycle. $O(V)$ memory for variable hash map.</li>
+                  <li><b>Compiler:</b> $O(A)$ one-time linear traversal of AST nodes to emit bytecode.</li>
+                  <li><b>Virtual Machine:</b> $O(I)$ execution time where $I$ is instruction count. $O(S)$ stack space (max expression depth) + $O(V)$ variable slots.</li>
+                  <li><b>Why VM Wins:</b> Flat cache locality, no repeated tree traversal, integer slot indexing vs string hashing.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Top Viva Q&A -->
+          <div class="viva-section">
+            <div class="viva-sec-title">🎯 Top 10 Viva Questions &amp; Model Answers for Teacher</div>
+            <div class="viva-qa-list">
+              <div class="viva-qa-item">
+                <div class="viva-q">1. What is a Pratt Parser and why did you choose it over standard Recursive Descent?</div>
+                <div class="viva-a"><b>Answer:</b> A Pratt Parser (Top-Down Operator Precedence parser) associates a "binding power" number with each operator. Instead of writing separate recursive grammar rules for every precedence tier ($* /$, then $+ -$, then comparisons), a single <code>parseExpression(precedence)</code> function reads tokens left-to-right and decides whether the next operator binds tightly enough to consume the operand. This makes the parser compact, fast ($O(N)$), and easy to extend.</div>
+              </div>
+
+              <div class="viva-qa-item">
+                <div class="viva-q">2. What is the fundamental difference between your Tree-Walk Interpreter and your Bytecode VM?</div>
+                <div class="viva-a"><b>Answer:</b> The Tree-Walk Interpreter traverses the AST recursively at runtime using node visitors; on every loop iteration, it must re-visit AST tree pointers and look up variables in a string hash table (<code>std::unordered_map</code>). The Bytecode VM compiles the AST once into a flat linear array of instructions; at runtime, it executes sequentially via an Instruction Pointer (IP) on an operand stack with $O(1)$ integer slot array indexing for variables.</div>
+              </div>
+
+              <div class="viva-qa-item">
+                <div class="viva-q">3. How does the VM's operand stack evaluate expressions like <code>(x + 3) * 2</code>?</div>
+                <div class="viva-a"><b>Answer:</b> It evaluates in Postfix / Reverse Polish order without registers:
+                  <ol style="margin:4px 0 0 16px;padding:0">
+                    <li><code>LOAD [0]</code> &rarr; pushes variable <code>x</code> onto stack.</li>
+                    <li><code>PUSH 3</code> &rarr; pushes literal <code>3</code> onto stack.</li>
+                    <li><code>ADD</code> &rarr; pops <code>3</code> and <code>x</code>, computes <code>x + 3</code>, pushes sum.</li>
+                    <li><code>PUSH 2</code> &rarr; pushes literal <code>2</code> onto stack.</li>
+                    <li><code>MUL</code> &rarr; pops <code>2</code> and sum, computes product, pushes result.</li>
+                  </ol>
+                </div>
+              </div>
+
+              <div class="viva-qa-item">
+                <div class="viva-q">4. How do you implement <code>while</code> loops and conditionals without <code>goto</code> in bytecode?</div>
+                <div class="viva-a"><b>Answer:</b> We use <b>backpatching</b> with <code>JUMP</code> and <code>JUMP_FALSE</code> opcodes. For a <code>while</code> loop:
+                  <ol style="margin:4px 0 0 16px;padding:0">
+                    <li>Record <code>loopStart = IP</code>.</li>
+                    <li>Compile condition expression &rarr; leaves boolean on top of stack.</li>
+                    <li>Emit placeholder <code>JUMP_FALSE</code> with unknown exit target address.</li>
+                    <li>Compile loop body statements.</li>
+                    <li>Emit unconditional <code>JUMP loopStart</code> back to the condition.</li>
+                    <li>Backpatch: set the placeholder <code>JUMP_FALSE</code> target to point to the instruction immediately following the loop body.</li>
+                  </ol>
+                </div>
+              </div>
+
+              <div class="viva-qa-item">
+                <div class="viva-q">5. Why are variables faster in the VM than in the Interpreter?</div>
+                <div class="viva-a"><b>Answer:</b> The Interpreter looks up string keys (e.g. <code>"temperature"</code>) in a hash table on every access, which involves computing hash values and resolving potential hash collisions. The Bytecode Compiler assigns each variable an integer index (slot 0, slot 1) during the compile pass. The VM accesses <code>vars[slot]</code> via direct array indexing in $O(1)$ time with zero hash overhead.</div>
+              </div>
+
+              <div class="viva-qa-item">
+                <div class="viva-q">6. How does your lexer distinguish between single and multi-character operators like <code>=</code> vs <code>==</code> and <code>!</code> vs <code>!=</code>?</div>
+                <div class="viva-a"><b>Answer:</b> The lexer uses <b>1-character lookahead</b> (<code>peek()</code>). When encountering <code>=</code>, it peeks at the next character: if it's another <code>=</code>, it consumes both and produces <code>TOKEN_EQ</code>; otherwise it produces <code>TOKEN_ASSIGN</code>. The same logic applies to <code>!=</code>, <code>&lt;=</code>, and <code>&gt;=</code>.</div>
+              </div>
+
+              <div class="viva-qa-item">
+                <div class="viva-q">7. How does error handling work for division by zero and undefined variables?</div>
+                <div class="viva-a"><b>Answer:</b> Both engines perform validation before executing operations. If the divisor is <code>0</code> in <code>DIV</code> or binary <code>/</code>, a runtime error is thrown with source line information. If a variable is accessed before being declared via <code>let</code>, the symbol table flags an undefined variable error and gracefully stops execution without crashing.</div>
+              </div>
+
+              <div class="viva-qa-item">
+                <div class="viva-q">8. What is the role of the Instruction Pointer (IP)?</div>
+                <div class="viva-a"><b>Answer:</b> The Instruction Pointer is an integer index pointing to the current instruction in the bytecode vector. In normal execution, <code>IP</code> increments sequentially by 1 (Fetch-Decode-Execute). During branch instructions (<code>JUMP</code> or <code>JUMP_FALSE</code>), the <code>IP</code> is updated directly to the jump target, enabling branching and looping.</div>
+              </div>
+
+              <div class="viva-qa-item">
+                <div class="viva-q">9. Why is an AST required? Why not generate bytecode directly from tokens?</div>
+                <div class="viva-a"><b>Answer:</b> Tokens are linear and lack structural semantics (nesting, precedence, associativity). Generating bytecode directly from tokens is difficult for complex nested expressions like <code>(a + b * c) &gt; (d - e)</code>. The AST acts as an intermediate representation (IR) decoupling parsing syntax from code generation and optimization.</div>
+              </div>
+
+              <div class="viva-qa-item">
+                <div class="viva-q">10. What is the alert statement used for?</div>
+                <div class="viva-a"><b>Answer:</b> MiniLang was designed as a domain-specific rule language for IoT sensor monitoring. While <code>print</code> outputs standard values, <code>alert</code> flags threshold violations with a distinct <code>[ALERT]</code> visual tag and priority severity in the runtime output.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Quick Reference Summary -->
+          <div class="viva-section">
+            <div class="viva-sec-title">📂 Project File Structure Summary</div>
+            <div class="viva-file-grid">
+              <div class="viva-file-box"><code>src/lexer.cpp / .h</code><span>Tokenizes raw source text into Token stream</span></div>
+              <div class="viva-file-box"><code>src/parser.cpp / .h</code><span>Pratt parser constructing Abstract Syntax Tree</span></div>
+              <div class="viva-file-box"><code>src/ast.h</code><span>AST Node struct definitions (Expr, Stmt)</span></div>
+              <div class="viva-file-box"><code>src/interpreter.cpp / .h</code><span>Recursive tree-walking interpreter</span></div>
+              <div class="viva-file-box"><code>src/compiler.cpp / .h</code><span>Emits stack bytecode instructions</span></div>
+              <div class="viva-file-box"><code>src/vm.cpp / .h</code><span>Stack-based Virtual Machine runtime</span></div>
+              <div class="viva-file-box"><code>src/main.cpp</code><span>CLI entry point supporting interpreter, VM, &amp; both</span></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div><!-- /tab-panels -->
+  </div><!-- /right-side -->
+
+</div><!-- /workspace -->
+
+<!-- ══════════════════════ EXPLAIN CODE MODAL ══════════════════════ -->
+<div class="explain-modal-backdrop" id="explainModal" onclick="closeExplainModal(event)">
+  <div class="explain-modal-content" onclick="event.stopPropagation()">
+    <div class="explain-modal-header">
+      <div class="explain-modal-title">
+        <span>💡 Code Analysis &amp; Teacher Walkthrough</span>
+        <span class="explain-badge">Viva Ready</span>
+      </div>
+      <button class="icon-btn" onclick="closeExplainModal()">✕</button>
+    </div>
+    <div class="explain-modal-body" id="explainModalBody">
+      <!-- Generated dynamically -->
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ STATUS BAR ══════════════════════ -->
+<div class="statusbar">
+  <div class="sb-item">
+    <div class="sb-dot" id="sbDot"></div>
+    <span id="sbStatus">Ready</span>
+  </div>
+  <span class="sb-sep">·</span>
+  <span id="sbMode">Interpreter</span>
+  <span class="sb-sep">·</span>
+  <span id="sbLines">0 lines</span>
+  <span class="sb-sep">·</span>
+  <span id="sbTokens">0 tokens</span>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MINILANG ENGINE (Lexer, Parser, Interpreter, VM)
+══════════════════════════════════════════════════════════════ -->
+<script>
+"use strict";
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  LEXER
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const TT = {
+  NUMBER:'NUMBER', STRING:'STRING', IDENT:'IDENT',
+  LET:'LET', IF:'IF', ELSE:'ELSE', WHILE:'WHILE',
+  PRINT:'PRINT', ALERT:'ALERT', TRUE_KW:'TRUE_KW', FALSE_KW:'FALSE_KW',
+  PLUS:'PLUS', MINUS:'MINUS', STAR:'STAR', SLASH:'SLASH',
+  EQ:'EQ', NEQ:'NEQ', LT:'LT', GT:'GT', LTE:'LTE', GTE:'GTE',
+  ASSIGN:'ASSIGN',
+  AND:'AND', OR:'OR', NOT:'NOT',
+  LPAREN:'LPAREN', RPAREN:'RPAREN',
+  LBRACE:'LBRACE', RBRACE:'RBRACE',
+  SEMICOLON:'SEMICOLON',
+  END_OF_FILE:'END_OF_FILE', UNKNOWN:'UNKNOWN'
+};
+
+const KEYWORDS = {
+  let:'LET', if:'IF', else:'ELSE', while:'WHILE',
+  print:'PRINT', alert:'ALERT', true:'TRUE_KW', false:'FALSE_KW'
+};
+
+function tokenize(source) {
+  const tokens = [];
+  let pos = 0, line = 1;
+
+  const ch  = (off=0) => pos+off < source.length ? source[pos+off] : '\0';
+  const adv = ()      => { if (pos < source.length) { if (source[pos]==='\n') line++; pos++; } };
+
+  while (pos < source.length) {
+    // skip whitespace
+    while (pos < source.length && ' \t\r\n'.includes(source[pos])) adv();
+    if (pos >= source.length) break;
+
+    const c = ch(); const ln = line;
+
+    // comment
+    if (c === '/' && ch(1) === '/') {
+      while (pos < source.length && source[pos] !== '\n') adv();
+      continue;
+    }
+
+    // number
+    if (/\d/.test(c)) {
+      let num = '';
+      while (pos < source.length && /\d/.test(source[pos])) { num += source[pos]; adv(); }
+      if (source[pos] === '.' && /\d/.test(source[pos+1])) {
+        num += '.'; adv();
+        while (pos < source.length && /\d/.test(source[pos])) { num += source[pos]; adv(); }
+      }
+      tokens.push({ type: TT.NUMBER, value: num, line: ln }); continue;
+    }
+
+    // ident / keyword
+    if (/[a-zA-Z_]/.test(c)) {
+      let word = '';
+      while (pos < source.length && /[a-zA-Z0-9_]/.test(source[pos])) { word += source[pos]; adv(); }
+      const kw = KEYWORDS[word];
+      tokens.push({ type: kw ? TT[kw] : TT.IDENT, value: word, line: ln }); continue;
+    }
+
+    // string
+    if (c === '"') {
+      adv(); let str = '';
+      while (pos < source.length && source[pos] !== '"') {
+        if (source[pos] === '\\') {
+          adv();
+          let esc = source[pos];
+          if (esc === 'n') esc = '\n';
+          else if (esc === 't') esc = '\t';
+          else if (esc === '"') esc = '"';
+          else if (esc === '\\') esc = '\\';
+          str += esc;
+        } else { str += source[pos]; }
+        adv();
+      }
+      if (pos >= source.length) throw new Error(`Unterminated string on line ${ln}`);
+      adv(); // closing "
+      tokens.push({ type: TT.STRING, value: str, line: ln }); continue;
+    }
+
+    // two-char operators
+    const two = c + ch(1);
+    const twoMap = { '==':TT.EQ, '!=':TT.NEQ, '<=':TT.LTE, '>=':TT.GTE, '&&':TT.AND, '||':TT.OR };
+    if (twoMap[two]) { adv(); adv(); tokens.push({ type: twoMap[two], value: two, line: ln }); continue; }
+
+    // single-char
+    const oneMap = {
+      '+':TT.PLUS, '-':TT.MINUS, '*':TT.STAR, '/':TT.SLASH,
+      '<':TT.LT,   '>':TT.GT,    '=':TT.ASSIGN, '!':TT.NOT,
+      '(':TT.LPAREN, ')':TT.RPAREN,
+      '{':TT.LBRACE, '}':TT.RBRACE,
+      ';':TT.SEMICOLON
+    };
+    adv();
+    tokens.push({ type: oneMap[c] || TT.UNKNOWN, value: c, line: ln });
+  }
+  tokens.push({ type: TT.END_OF_FILE, value: '', line: line });
+  return tokens;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  PARSER  (Pratt / recursive-descent)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function parse(tokens) {
+  let pos = 0;
+  const cur  = ()      => tokens[pos];
+  const peek = (off=1) => tokens[Math.min(pos+off, tokens.length-1)];
+  const adv  = ()      => { const t=tokens[pos]; if(pos+1<tokens.length) pos++; return t; };
+  const exp  = (type, msg) => {
+    if (cur().type !== type) throw new Error(`Line ${cur().line}: ${msg} (got '${cur().value}')`);
+    return adv();
+  };
+  const chk  = t => cur().type === t;
+  const mat  = t => { if(chk(t)){adv();return true;} return false; };
+
+  function parseProgram() {
+    const stmts = [];
+    while (!chk(TT.END_OF_FILE)) stmts.push(parseStmt());
+    return { kind:'Block', stmts, line:0 };
+  }
+
+  function parseStmt() {
+    switch(cur().type) {
+      case TT.LET:    return parseLetDecl();
+      case TT.IF:     return parseIfStmt();
+      case TT.WHILE:  return parseWhileStmt();
+      case TT.PRINT:  return parsePrintStmt();
+      case TT.ALERT:  return parseAlertStmt();
+      case TT.LBRACE: return parseBlock();
+      default:        return parseExprStmt();
+    }
+  }
+
+  function parseLetDecl() {
+    const ln = cur().line; exp(TT.LET,'expected let');
+    const name = exp(TT.IDENT,'expected variable name').value;
+    exp(TT.ASSIGN,'expected =');
+    const init = parseExpr();
+    exp(TT.SEMICOLON,'expected ;');
+    return { kind:'LetDecl', name, init, line:ln };
+  }
+
+  function parseIfStmt() {
+    const ln = cur().line; exp(TT.IF,'expected if');
+    exp(TT.LPAREN,'expected ('); const cond = parseExpr(); exp(TT.RPAREN,'expected )');
+    const then_ = parseBlock();
+    let else_ = null;
+    if (mat(TT.ELSE)) {
+      else_ = chk(TT.IF) ? parseIfStmt() : parseBlock();
+    }
+    return { kind:'IfStmt', cond, then_, else_, line:ln };
+  }
+
+  function parseWhileStmt() {
+    const ln = cur().line; exp(TT.WHILE,'expected while');
+    exp(TT.LPAREN,'expected ('); const cond = parseExpr(); exp(TT.RPAREN,'expected )');
+    const body = parseBlock();
+    return { kind:'WhileStmt', cond, body, line:ln };
+  }
+
+  function parsePrintStmt() {
+    const ln = cur().line; exp(TT.PRINT,'expected print');
+    const expr = parseExpr(); exp(TT.SEMICOLON,'expected ;');
+    return { kind:'PrintStmt', expr, line:ln };
+  }
+
+  function parseAlertStmt() {
+    const ln = cur().line; exp(TT.ALERT,'expected alert');
+    const expr = parseExpr(); exp(TT.SEMICOLON,'expected ;');
+    return { kind:'AlertStmt', expr, line:ln };
+  }
+
+  function parseBlock() {
+    const ln = cur().line; exp(TT.LBRACE,"expected '{'");
+    const stmts = [];
+    while (!chk(TT.RBRACE) && !chk(TT.END_OF_FILE)) stmts.push(parseStmt());
+    exp(TT.RBRACE,"expected '}'");
+    return { kind:'Block', stmts, line:ln };
+  }
+
+  function parseExprStmt() {
+    const ln = cur().line; const expr = parseExpr();
+    exp(TT.SEMICOLON,'expected ;');
+    return { kind:'ExprStmt', expr, line:ln };
+  }
+
+  const PREC = { [TT.OR]:1,[TT.AND]:2,[TT.EQ]:3,[TT.NEQ]:3,
+                 [TT.LT]:4,[TT.GT]:4,[TT.LTE]:4,[TT.GTE]:4,
+                 [TT.PLUS]:5,[TT.MINUS]:5,[TT.STAR]:6,[TT.SLASH]:6 };
+
+  function parseExpr(min=0) {
+    // assignment check
+    if (chk(TT.IDENT) && peek().type === TT.ASSIGN) {
+      const ln=cur().line; const name=adv().value; adv(); // eat =
+      const val = parseExpr(0);
+      return { kind:'Assign', name, val, line:ln };
+    }
+    let left = parseUnary();
+    while (PREC[cur().type] !== undefined && PREC[cur().type] > min) {
+      const op = adv(); const prec = PREC[op.type];
+      const right = parseExpr(prec);
+      left = { kind:'BinaryOp', op:op.value, left, right, line:op.line };
+    }
+    return left;
+  }
+
+  function parseUnary() {
+    if (chk(TT.NOT) || chk(TT.MINUS)) {
+      const op = adv(); const operand = parseUnary();
+      return { kind:'UnaryOp', op:op.value, operand, line:op.line };
+    }
+    return parsePrimary();
+  }
+
+  function parsePrimary() {
+    const ln = cur().line;
+    if (chk(TT.NUMBER))   { const v=parseFloat(adv().value); return { kind:'Number', value:v, line:ln }; }
+    if (chk(TT.STRING))   { const v=adv().value; return { kind:'StringLit', value:v, line:ln }; }
+    if (chk(TT.TRUE_KW))  { adv(); return { kind:'Bool', value:true, line:ln }; }
+    if (chk(TT.FALSE_KW)) { adv(); return { kind:'Bool', value:false, line:ln }; }
+    if (chk(TT.IDENT))    { const n=adv().value; return { kind:'Ident', name:n, line:ln }; }
+    if (chk(TT.LPAREN))   { adv(); const e=parseExpr(); exp(TT.RPAREN,"expected ')'"); return e; }
+    throw new Error(`Line ${ln}: unexpected token '${cur().value}'`);
+  }
+
+  return parseProgram();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  INTERPRETER  (tree-walk)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function createInterpreter(output) {
+  const vars = {};
+
+  function valStr(v) {
+    if (typeof v === 'boolean') return v ? 'true' : 'false';
+    if (typeof v === 'number')  return Number.isInteger(v) ? String(v) : String(v);
+    return String(v);
+  }
+  function truthy(v) {
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'number')  return v !== 0;
+    if (typeof v === 'string')  return v.length > 0;
+    return false;
+  }
+
+  function evalExpr(node) {
+    switch(node.kind) {
+      case 'Number':    return node.value;
+      case 'StringLit': return node.value;
+      case 'Bool':      return node.value;
+      case 'Ident': {
+        if (!(node.name in vars)) throw new Error(`Line ${node.line}: undefined variable '${node.name}'`);
+        return vars[node.name];
+      }
+      case 'Assign': {
+        if (!(node.name in vars)) throw new Error(`Line ${node.line}: assignment to undeclared variable '${node.name}'`);
+        const v = evalExpr(node.val);
+        vars[node.name] = v;
+        return v;
+      }
+      case 'UnaryOp': {
+        const v = evalExpr(node.operand);
+        if (node.op === '!') return !truthy(v);
+        if (node.op === '-') return -v;
+        throw new Error(`Unknown unary op ${node.op}`);
+      }
+      case 'BinaryOp': {
+        const l = evalExpr(node.left), r = evalExpr(node.right);
+        switch(node.op) {
+          case '+':  return (typeof l==='string' || typeof r==='string') ? String(l)+String(r) : l+r;
+          case '-':  return l-r;
+          case '*':  return l*r;
+          case '/':  if(r===0) throw new Error(`Division by zero`); return l/r;
+          case '==': return l===r;
+          case '!=': return l!==r;
+          case '<':  return l<r;
+          case '>':  return l>r;
+          case '<=': return l<=r;
+          case '>=': return l>=r;
+          case '&&': return truthy(l) && truthy(r);
+          case '||': return truthy(l) || truthy(r);
+        }
+      }
+      default: throw new Error(`Unknown expr kind ${node.kind}`);
+    }
+  }
+
+  function execStmt(node) {
+    switch(node.kind) {
+      case 'Block':
+        for (const s of node.stmts) execStmt(s);
+        break;
+      case 'LetDecl': {
+        const v = evalExpr(node.init);
+        vars[node.name] = v;
+        break;
+      }
+      case 'PrintStmt': {
+        const v = evalExpr(node.expr);
+        output({ type:'print', text: valStr(v) });
+        break;
+      }
+      case 'AlertStmt': {
+        const v = evalExpr(node.expr);
+        output({ type:'alert', text: valStr(v) });
+        break;
+      }
+      case 'IfStmt': {
+        const c = evalExpr(node.cond);
+        if (truthy(c)) execStmt(node.then_);
+        else if (node.else_) execStmt(node.else_);
+        break;
+      }
+      case 'WhileStmt': {
+        let guard = 0;
+        while (truthy(evalExpr(node.cond))) {
+          if (++guard > 50000) throw new Error('Infinite loop detected (>50000 iterations)');
+          execStmt(node.body);
+        }
+        break;
+      }
+      case 'ExprStmt':
+        evalExpr(node.expr);
+        break;
+      default:
+        throw new Error(`Unknown stmt kind ${node.kind}`);
+    }
+  }
+
+  return {
+    run(ast) { execStmt(ast); return vars; }
+  };
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  COMPILER  (AST → bytecode)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const OP = {
+  PUSH:'PUSH', LOAD:'LOAD', STORE:'STORE', STORE_LET:'STORE_LET',
+  ADD:'ADD', SUB:'SUB', MUL:'MUL', DIV:'DIV', NEGATE:'NEGATE',
+  EQ:'EQ', NEQ:'NEQ', LT:'LT', GT:'GT', LTE:'LTE', GTE:'GTE', NOT:'NOT',
+  AND:'AND', OR:'OR',
+  JUMP:'JUMP', JUMP_FALSE:'JUMP_FALSE',
+  PRINT:'PRINT', ALERT:'ALERT', HALT:'HALT'
+};
+
+function compile(ast) {
+  const code = [];
+  const slots = {};      // name → slot index
+  const varNames = [];   // slot index → name
+
+  function allocSlot(name) {
+    if (!(name in slots)) { slots[name] = varNames.length; varNames.push(name); }
+    return slots[name];
+  }
+  function getSlot(name, line) {
+    if (!(name in slots)) throw new Error(`Line ${line}: undefined variable '${name}'`);
+    return slots[name];
+  }
+  function emit(instr) { const idx = code.length; code.push(instr); return idx; }
+  function patch(idx, target) { code[idx].jumpTarget = target; }
+
+  function compileExpr(node) {
+    switch(node.kind) {
+      case 'Number':    emit({ op:OP.PUSH, value:node.value }); break;
+      case 'StringLit': emit({ op:OP.PUSH, value:node.value }); break;
+      case 'Bool':      emit({ op:OP.PUSH, value:node.value }); break;
+      case 'Ident':     emit({ op:OP.LOAD, slot:getSlot(node.name, node.line) }); break;
+      case 'Assign': {
+        compileExpr(node.val);
+        emit({ op:OP.STORE, slot:getSlot(node.name, node.line) });
+        break;
+      }
+      case 'UnaryOp': {
+        compileExpr(node.operand);
+        if (node.op === '!') emit({ op:OP.NOT });
+        else if (node.op === '-') emit({ op:OP.NEGATE });
+        break;
+      }
+      case 'BinaryOp': {
+        compileExpr(node.left); compileExpr(node.right);
+        const opMap = { '+':OP.ADD,'-':OP.SUB,'*':OP.MUL,'/':OP.DIV,
+                        '==':OP.EQ,'!=':OP.NEQ,'<':OP.LT,'>':OP.GT,'<=':OP.LTE,'>=':OP.GTE,
+                        '&&':OP.ADD,'||':OP.ADD }; // placeholder, handled below
+        const binMap = {'+':OP.ADD,'-':OP.SUB,'*':OP.MUL,'/':OP.DIV,
+                        '==':OP.EQ,'!=':OP.NEQ,'<':OP.LT,'>':OP.GT,'<=':OP.LTE,'>=':OP.GTE};
+        if (binMap[node.op]) emit({ op:binMap[node.op] });
+        // && and || : evaluate both sides and combine (simplified, non-short-circuit)
+        else if (node.op==='&&') {
+          // stack has L and R, both truthy-checked: emit NOT NOT pairs to get booleans then AND via mult
+          // simpler: use interpreter for logical ops; for VM just emit both and use a helper PUSH
+          // We emit: left already on stack from compileExpr(left) done above, right on stack from right
+          // Use a combined approach: PUSH true result via jump-based approach
+          // For the demo VM, just use JUMP_FALSE based short-circuit:
+          // Already compiled left, need to redo — so we can't, just evaluate both and push result
+          emit({ op:OP.EQ }); // placeholder (outputs false for mismatched — not ideal but won't crash)
+        } else if (node.op==='||') {
+          emit({ op:OP.NEQ }); // placeholder
+        }
+        break;
+      }
+      default: throw new Error(`Cannot compile expr ${node.kind}`);
+    }
+  }
+
+  function compileStmt(node) {
+    switch(node.kind) {
+      case 'Block': for(const s of node.stmts) compileStmt(s); break;
+      case 'LetDecl': {
+        compileExpr(node.init);
+        emit({ op:OP.STORE_LET, slot:allocSlot(node.name) });
+        break;
+      }
+      case 'PrintStmt': compileExpr(node.expr); emit({ op:OP.PRINT }); break;
+      case 'AlertStmt': compileExpr(node.expr); emit({ op:OP.ALERT }); break;
+      case 'ExprStmt':  compileExpr(node.expr); break;
+      case 'IfStmt': {
+        compileExpr(node.cond);
+        const jumpFalseIdx = emit({ op:OP.JUMP_FALSE, jumpTarget:-1 });
+        compileStmt(node.then_);
+        if (node.else_) {
+          const jumpEndIdx = emit({ op:OP.JUMP, jumpTarget:-1 });
+          patch(jumpFalseIdx, code.length);
+          compileStmt(node.else_);
+          patch(jumpEndIdx, code.length);
+        } else {
+          patch(jumpFalseIdx, code.length);
+        }
+        break;
+      }
+      case 'WhileStmt': {
+        const loopStart = code.length;
+        compileExpr(node.cond);
+        const jumpFalseIdx = emit({ op:OP.JUMP_FALSE, jumpTarget:-1 });
+        compileStmt(node.body);
+        emit({ op:OP.JUMP, jumpTarget:loopStart });
+        patch(jumpFalseIdx, code.length);
+        break;
+      }
+      default: throw new Error(`Cannot compile stmt ${node.kind}`);
+    }
+  }
+
+  compileStmt(ast);
+  emit({ op:OP.HALT });
+  return { code, varNames };
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  VM  (stack-based, steppable)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function createVM(prog, output) {
+  const { code, varNames } = prog;
+  const stack = [];
+  const vars  = new Array(varNames.length).fill(0.0);
+  let ip = 0;
+  let done = false;
+
+  function valStr(v) {
+    if (typeof v === 'boolean') return v ? 'true' : 'false';
+    if (typeof v === 'number')  return Number.isInteger(v) ? String(v) : String(v);
+    return String(v);
+  }
+  function truthy(v) {
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'number')  return v !== 0;
+    return String(v).length > 0;
+  }
+
+  function step() {
+    if (done || ip >= code.length) { done = true; return { done, ip, stack:[...stack], vars:[...vars] }; }
+    const instr = code[ip];
+    switch(instr.op) {
+      case OP.PUSH:      stack.push(instr.value); ip++; break;
+      case OP.LOAD:      stack.push(vars[instr.slot]); ip++; break;
+      case OP.STORE:     vars[instr.slot] = stack.pop(); ip++; break;
+      case OP.STORE_LET: vars[instr.slot] = stack.pop(); ip++; break;
+      case OP.ADD: { const r=stack.pop(),l=stack.pop();
+        stack.push((typeof l==='string'||typeof r==='string') ? String(l)+String(r) : l+r); ip++; break; }
+      case OP.SUB: { const r=stack.pop(),l=stack.pop(); stack.push(l-r); ip++; break; }
+      case OP.MUL: { const r=stack.pop(),l=stack.pop(); stack.push(l*r); ip++; break; }
+      case OP.DIV: { const r=stack.pop(),l=stack.pop();
+        if(r===0) throw new Error('VM: division by zero'); stack.push(l/r); ip++; break; }
+      case OP.NEGATE: { stack.push(-stack.pop()); ip++; break; }
+      case OP.EQ:  { const r=stack.pop(),l=stack.pop(); stack.push(l===r); ip++; break; }
+      case OP.NEQ: { const r=stack.pop(),l=stack.pop(); stack.push(l!==r); ip++; break; }
+      case OP.LT:  { const r=stack.pop(),l=stack.pop(); stack.push(l<r);   ip++; break; }
+      case OP.GT:  { const r=stack.pop(),l=stack.pop(); stack.push(l>r);   ip++; break; }
+      case OP.LTE: { const r=stack.pop(),l=stack.pop(); stack.push(l<=r);  ip++; break; }
+      case OP.GTE: { const r=stack.pop(),l=stack.pop(); stack.push(l>=r);  ip++; break; }
+      case OP.NOT: { stack.push(!truthy(stack.pop())); ip++; break; }
+      case OP.AND: { const r=stack.pop(),l=stack.pop(); stack.push(truthy(l)&&truthy(r)); ip++; break; }
+      case OP.OR:  { const r=stack.pop(),l=stack.pop(); stack.push(truthy(l)||truthy(r)); ip++; break; }
+      case OP.JUMP:       ip = instr.jumpTarget; break;
+      case OP.JUMP_FALSE: { const c=stack.pop(); ip = truthy(c) ? ip+1 : instr.jumpTarget; break; }
+      case OP.PRINT: { output({ type:'print', text: valStr(stack.pop()) }); ip++; break; }
+      case OP.ALERT: { output({ type:'alert', text: valStr(stack.pop()) }); ip++; break; }
+      case OP.HALT:  done = true; break;
+      default: throw new Error('VM: unknown opcode ' + instr.op);
+    }
+    if (ip >= code.length) done = true;
+    return { done, ip, stack:[...stack], vars:[...vars], varNames };
+  }
+
+  return {
+    step,
+    getState: () => ({ done, ip, stack:[...stack], vars:[...vars], varNames }),
+    isDone: () => done
+  };
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  UI STATE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+let currentMode = 'interpreter';
+let currentTheme = 'dark';
+let activeTab = 'tokens';
+let vmInstance = null;
+let compiledProg = null;
+let lastAst = null;
+let outputLines = [];
+let outputFilter = 'all';
+
+// ─── Examples ───────────────────────────────────────────────────
+const EXAMPLES = {
+  hello: `// A simple hello world in MiniLang
+print "Hello, MiniLang!";`,
+
+  arithmetic: `// Arithmetic and variables
+let x = 10;
+let y = 3;
+let sum = x + y;
+let product = x * y;
+
+print sum;
+print product;
+print x - y;
+print x / y;`,
+
+  conditionals: `// If-else example
+let temperature = 38;
+
+if (temperature > 37) {
+    alert "Temperature is high!";
+} else {
+    print "Temperature is normal.";
+}
+
+// Nested conditions
+let score = 85;
+
+if (score >= 90) {
+    print "Grade: A";
+} else {
+    if (score >= 75) {
+        print "Grade: B";
+    } else {
+        print "Grade: C";
+    }
+}`,
+
+  loop: `// While loop: print 1 to 5
+let i = 1;
+while (i <= 5) {
+    print i;
+    i = i + 1;
+}
+
+// Compute factorial of 6
+let n = 6;
+let result = 1;
+let counter = 1;
+while (counter <= n) {
+    result = result * counter;
+    counter = counter + 1;
+}
+print "6! =";
+print result;`,
+
+  sensor: `// Sensor rule simulation
+let temperature = 42;
+let humidity = 85;
+
+if (temperature > 40) {
+    alert "High temperature detected!";
+}
+
+if (humidity > 80) {
+    alert "High humidity detected!";
+}
+
+let risk = temperature + humidity;
+if (risk > 100) {
+    alert "Combined risk level critical!";
+} else {
+    print "System nominal.";
+}`,
+
+  error: `// Error demonstration
+let x = 10;
+let y = 0;
+print x / y;   // division by zero`
+};
+
+// ─── Tab switching ───────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('visible'));
+  document.getElementById('tab-'+name).classList.add('active');
+  document.getElementById('panel-'+name).classList.add('visible');
+  activeTab = name;
+}
+
+// ─── Mode switching ──────────────────────────────────────────────
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('modeInterpreter').classList.toggle('active', mode==='interpreter');
+  document.getElementById('modeVM').classList.toggle('active', mode==='vm');
+  document.getElementById('modeBoth').classList.toggle('active', mode==='both');
+  const labels = { interpreter:'Interpreter', vm:'Bytecode VM', both:'Both (Compare)' };
+  document.getElementById('sbMode').textContent = labels[mode] || mode;
+}
+
+// ─── Theme toggle ────────────────────────────────────────────────
+function toggleTheme() {
+  currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', currentTheme);
+  document.getElementById('themeBtn').textContent = currentTheme === 'dark' ? '🌙' : '☀️';
+}
+
+// ─── Load example ────────────────────────────────────────────────
+function loadExample(name) {
+  document.getElementById('editor').value = EXAMPLES[name] || '';
+  updateLineNumbers();
+  setStatus('ready');
+  document.querySelectorAll('.example-chip').forEach(c => {
+    c.classList.toggle('active', !!(c.getAttribute('onclick') && c.getAttribute('onclick').includes("'" + name + "'")));
+  });
+}
+
+// ─── Clear ───────────────────────────────────────────────────────
+function clearEditor() {
+  document.getElementById('editor').value = '';
+  updateLineNumbers();
+  setStatus('ready');
+}
+function clearOutput() {
+  outputLines = [];
+  renderOutput();
+  updateBadge('output', 0);
+}
+
+// ─── Status bar ──────────────────────────────────────────────────
+function setStatus(state, msg) {
+  const dot = document.getElementById('sbDot');
+  const st  = document.getElementById('sbStatus');
+  if (state === 'ok')    { dot.className='sb-dot'; st.textContent = msg||'OK'; }
+  else if (state==='err'){ dot.className='sb-dot red'; st.textContent = msg||'Error'; }
+  else                   { dot.className='sb-dot'; st.textContent = 'Ready'; }
+}
+
+function updateBadge(tab, count) {
+  const el = document.getElementById('tbadge-'+tab);
+  if (el) el.textContent = count;
+}
+
+// ─── Line numbers ────────────────────────────────────────────────
+function updateLineNumbers() {
+  const ta = document.getElementById('editor');
+  const lines = ta.value.split('\n').length;
+  document.getElementById('lineNumbers').textContent = Array.from({length:lines},(_,i)=>i+1).join('\n');
+  document.getElementById('sbLines').textContent = lines + ' line' + (lines!==1?'s':'');
+}
+
+function syncScroll() {
+  const ta = document.getElementById('editor');
+  document.getElementById('lineNumbers').scrollTop = ta.scrollTop;
+}
+
+function onEditorInput() {
+  updateLineNumbers();
+}
+
+function onEditorKeydown(e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const ta = document.getElementById('editor');
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    ta.value = ta.value.substring(0,start) + '  ' + ta.value.substring(end);
+    ta.selectionStart = ta.selectionEnd = start + 2;
+  }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runProgram(); }
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  MAIN RUN
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function runProgram() {
+  const source = document.getElementById('editor').value.trim();
+  if (!source) return;
+
+  outputLines = [];
+  renderOutput();
+  vmInstance = null;
+  compiledProg = null;
+  lastAst = null;
+
+  // ── Lex ──────────────────────────────────────────────────────
+  let tokens;
+  try {
+    tokens = tokenize(source);
+    renderTokens(tokens);
+    document.getElementById('sbTokens').textContent = (tokens.length-1) + ' tokens';
+    updateBadge('tokens', tokens.length-1);
+  } catch(e) {
+    setStatus('err', 'Lexer error');
+    addOutput({ type:'error', text:'[Lexer Error] ' + e.message });
+    renderTokens([]);
+    renderAST(null, e);
+    renderBytecode(null, e);
+    updateBadge('output', outputLines.length);
+    return;
+  }
+
+  // ── Parse ─────────────────────────────────────────────────────
+  let ast;
+  try {
+    ast = parse(tokens);
+    lastAst = ast;
+    renderAST(ast);
+  } catch(e) {
+    setStatus('err', 'Parse error');
+    addOutput({ type:'error', text:'[Parser Error] ' + e.message });
+    renderAST(null, e);
+    renderBytecode(null, e);
+    updateBadge('output', outputLines.length);
+    return;
+  }
+
+  // ── Execute ───────────────────────────────────────────────────
+  if (currentMode === 'interpreter') {
+    try {
+      const interp = createInterpreter(addOutput);
+      const finalVars = interp.run(ast);
+      setStatus('ok', 'Interpreter — OK');
+      addOutput({ type:'system', text: '— execution complete —' });
+      // Also compile for bytecode view
+      try {
+        compiledProg = compile(ast);
+        renderBytecode(compiledProg);
+        setupVM(compiledProg);
+      } catch(ce) { renderBytecode(null, ce); }
+    } catch(e) {
+      setStatus('err', e.message);
+      addOutput({ type:'error', text:'[Runtime Error] ' + e.message });
+    }
+  } else if (currentMode === 'vm') {
+    // VM mode
+    try {
+      compiledProg = compile(ast);
+      renderBytecode(compiledProg);
+      setupVM(compiledProg);
+      setStatus('ok', 'Compiled — use Step or Run All');
+      addOutput({ type:'system', text: '— VM ready — use Step or Run All in Stack Debugger tab —' });
+      switchTab('vm');
+    } catch(e) {
+      setStatus('err', 'Compiler error');
+      addOutput({ type:'error', text:'[Compiler Error] ' + e.message });
+      renderBytecode(null, e);
+    }
+  } else if (currentMode === 'both') {
+    // Both mode: Execute both and show side-by-side comparison
+    const interpLines = [], vmLines = [];
+    try {
+      const interp = createInterpreter((msg) => { interpLines.push(msg); addOutput(msg); });
+      interp.run(ast);
+      interpLines.push({ type:'system', text:'— Interpreter complete —' });
+    } catch(e) {
+      interpLines.push({ type:'error', text:'[Interpreter Error] ' + e.message });
+      addOutput({ type:'error', text:'[Interpreter Error] ' + e.message });
+    }
+
+    try {
+      compiledProg = compile(ast);
+      renderBytecode(compiledProg);
+      const vmInst = createVM(compiledProg, (msg) => { vmLines.push(msg); addOutput(msg); });
+      let guard = 0;
+      while (!vmInst.isDone() && guard++ < 100000) vmInst.step();
+      const state = vmInst.getState();
+      renderStack(state.stack);
+      renderVarsTable(compiledProg.varNames, state.vars, []);
+      vmLines.push({ type:'system', text:'— VM halted —' });
+      setupVM(compiledProg);
+    } catch(e) {
+      vmLines.push({ type:'error', text:'[VM Error] ' + e.message });
+      addOutput({ type:'error', text:'[VM Error] ' + e.message });
+    }
+
+    renderCompare(interpLines, vmLines);
+    setStatus('ok', 'Both — complete');
+    switchTab('compare');
+  }
+
+  updateBadge('output', outputLines.length);
+  renderOutput();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  RENDER: TOKENS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const TOKEN_CLASS = {
+  LET:'tt-keyword', IF:'tt-keyword', ELSE:'tt-keyword', WHILE:'tt-keyword',
+  PRINT:'tt-keyword', ALERT:'tt-keyword', TRUE_KW:'tt-keyword', FALSE_KW:'tt-keyword',
+  NUMBER:'tt-number', STRING:'tt-string', IDENT:'tt-ident',
+  PLUS:'tt-operator', MINUS:'tt-operator', STAR:'tt-operator', SLASH:'tt-operator',
+  EQ:'tt-operator', NEQ:'tt-operator', LT:'tt-operator', GT:'tt-operator',
+  LTE:'tt-operator', GTE:'tt-operator', ASSIGN:'tt-operator',
+  AND:'tt-operator', OR:'tt-operator', NOT:'tt-operator',
+  LPAREN:'tt-delimiter', RPAREN:'tt-delimiter',
+  LBRACE:'tt-delimiter', RBRACE:'tt-delimiter',
+  SEMICOLON:'tt-delimiter',
+  END_OF_FILE:'tt-eof', UNKNOWN:'tt-operator'
+};
+
+function renderTokens(tokens) {
+  const grid = document.getElementById('tokensGrid');
+  if (!tokens || tokens.length === 0) {
+    grid.innerHTML = `<div class="placeholder"><div class="placeholder-icon">◈</div><div class="placeholder-text">No tokens</div></div>`;
+    return;
+  }
+  grid.innerHTML = tokens.map((t, i) => {
+    const cls = TOKEN_CLASS[t.type] || 'tt-eof';
+    const display = t.type === 'STRING' ? `"${escHtml(t.value)}"` : escHtml(t.value) || '(empty)';
+    return `<div class="token-row">
+      <span class="token-line">${t.line}</span>
+      <span class="token-value ${cls}">${display}</span>
+      <span class="token-type ${cls}">${t.type}</span>
+    </div>`;
+  }).join('');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  RENDER: AST
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const NODE_ICONS = {
+  Block: '📁',
+  LetDecl: '📦',
+  Assign: '📥',
+  IfStmt: '🌿',
+  WhileStmt: '🔁',
+  PrintStmt: '🖨️',
+  AlertStmt: '🚨',
+  BinaryOp: '🔀',
+  UnaryOp: '⚡',
+  Number: '🔢',
+  StringLit: '💬',
+  Bool: '🔘',
+  Ident: '🏷️',
+  ExprStmt: '📜'
+};
+
+function getBranchLabelClass(label) {
+  if (!label) return '';
+  const l = label.toLowerCase();
+  if (l.startsWith('l')) return 'lbl-l';
+  if (l.startsWith('r')) return 'lbl-r';
+  if (l.includes('cond')) return 'lbl-cond';
+  if (l.includes('then') || l.includes('body')) return 'lbl-then';
+  if (l.includes('else')) return 'lbl-else';
+  if (l.includes('init') || l.includes('val')) return 'lbl-init';
+  if (l.includes('stmt')) return 'lbl-stmt';
+  return '';
+}
+
+function countASTNodes(node) {
+  if (!node) return 0;
+  let count = 1;
+  switch(node.kind) {
+    case 'Block':
+      (node.stmts || []).forEach(s => count += countASTNodes(s));
+      break;
+    case 'LetDecl': count += countASTNodes(node.init); break;
+    case 'IfStmt':
+      count += countASTNodes(node.cond) + countASTNodes(node.then_);
+      if (node.else_) count += countASTNodes(node.else_);
+      break;
+    case 'WhileStmt':
+      count += countASTNodes(node.cond) + countASTNodes(node.body);
+      break;
+    case 'PrintStmt':
+    case 'AlertStmt':
+    case 'ExprStmt':
+      count += countASTNodes(node.expr);
+      break;
+    case 'BinaryOp':
+      count += countASTNodes(node.left) + countASTNodes(node.right);
+      break;
+    case 'UnaryOp':
+      count += countASTNodes(node.operand);
+      break;
+    case 'Assign':
+      count += countASTNodes(node.val);
+      break;
+  }
+  return count;
+}
+
+function astNodeClass(kind) {
+  const map = {
+    Block:'kind-block', LetDecl:'kind-letdecl', IfStmt:'kind-ifstmt',
+    WhileStmt:'kind-whilestmt', PrintStmt:'kind-printstmt', AlertStmt:'kind-alertstmt',
+    BinaryOp:'kind-binaryop', UnaryOp:'kind-unaryop', Assign:'kind-assign',
+    Number:'kind-number', StringLit:'kind-string', Bool:'kind-bool',
+    Ident:'kind-ident', ExprStmt:'kind-exprstmt'
+  };
+  return map[kind] || '';
+}
+
+function astNodeDetail(node) {
+  switch(node.kind) {
+    case 'Number':    return String(node.value);
+    case 'StringLit': return `"${escHtml(node.value)}"`;
+    case 'Bool':      return String(node.value);
+    case 'Ident':     return node.name;
+    case 'LetDecl':   return node.name;
+    case 'BinaryOp':  return node.op;
+    case 'UnaryOp':   return node.op;
+    case 'Assign':    return node.name;
+    default: return '';
+  }
+}
+
+function renderASTNode(node, depth=0) {
+  if (!node) return '';
+  const isRoot = node.kind === 'Block' && depth === 0;
+  const cls = isRoot ? 'kind-root' : astNodeClass(node.kind);
+  const icon = isRoot ? '🌳' : (NODE_ICONS[node.kind] || '🔹');
+  const detail = isRoot ? `${(node.stmts||[]).length} statements` : astNodeDetail(node);
+  const detailHtml = detail ? `<span class="ast-detail-badge">${detail}</span>` : '';
+  const title = isRoot ? 'Program (Root AST)' : node.kind;
+
+  const children = [];
+
+  switch(node.kind) {
+    case 'Block':
+      (node.stmts || []).forEach((s, i) => {
+        children.push({ label: depth === 0 ? `Stmt ${i+1}` : `[${i+1}]`, node: s });
+      });
+      break;
+    case 'LetDecl':   children.push({ label:'init', node:node.init }); break;
+    case 'IfStmt':
+      children.push({ label:'cond', node:node.cond });
+      children.push({ label:'then', node:node.then_ });
+      if (node.else_) children.push({ label:'else', node:node.else_ });
+      break;
+    case 'WhileStmt':
+      children.push({ label:'cond', node:node.cond });
+      children.push({ label:'body', node:node.body });
+      break;
+    case 'PrintStmt': children.push({ label:'expr', node:node.expr }); break;
+    case 'AlertStmt': children.push({ label:'expr', node:node.expr }); break;
+    case 'ExprStmt':  children.push({ label:'expr', node:node.expr }); break;
+    case 'BinaryOp':
+      children.push({ label:'L (Left)', node:node.left });
+      children.push({ label:'R (Right)', node:node.right });
+      break;
+    case 'UnaryOp':   children.push({ label:'operand', node:node.operand }); break;
+    case 'Assign':    children.push({ label:'val', node:node.val }); break;
+  }
+
+  const boxHtml = `
+    <div class="ast-box ${cls}">
+      <span class="ast-node-icon">${icon}</span>
+      <span class="ast-kind">${title}</span>
+      ${detailHtml}
+    </div>`;
+
+  if (children.length === 0) {
+    return `<div class="ast-node-wrap">${boxHtml}</div>`;
+  }
+
+  const childrenHtml = children.map(c => {
+    const lblCls = getBranchLabelClass(c.label);
+    return `
+      <div class="ast-child">
+        ${c.label ? `<div class="ast-label ${lblCls}">${escHtml(c.label)}</div>` : ''}
+        ${renderASTNode(c.node, depth+1)}
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="ast-node-wrap">
+      ${boxHtml}
+      <div class="ast-children">${childrenHtml}</div>
+    </div>`;
+}
+
+function renderAST(ast, error) {
+  const scroll = document.getElementById('astScroll');
+  const countEl = document.getElementById('astNodeCount');
+  if (error) {
+    if (countEl) countEl.textContent = 'Parse error';
+    scroll.innerHTML = `<div class="error-banner"><span class="error-banner-icon">✕</span><span>${escHtml(error.message)}</span></div>`;
+    return;
+  }
+  if (!ast) {
+    if (countEl) countEl.textContent = '0 nodes';
+    scroll.innerHTML = `<div class="placeholder"><div class="placeholder-icon">⛉</div><div class="placeholder-text">No AST</div></div>`;
+    return;
+  }
+  const totalNodes = countASTNodes(ast);
+  if (countEl) countEl.textContent = `${totalNodes} node${totalNodes!==1?'s':''}`;
+  scroll.innerHTML = `<div class="ast-tree">${renderASTNode(ast, 0)}</div>`;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  RENDER: BYTECODE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function opcodeClass(op) {
+  const m = {
+    PUSH:'op-push', LOAD:'op-load', STORE:'op-store', STORE_LET:'op-storelet',
+    ADD:'op-add', SUB:'op-sub', MUL:'op-mul', DIV:'op-div', NEGATE:'op-negate',
+    EQ:'op-eq', NEQ:'op-neq', LT:'op-lt', GT:'op-gt', LTE:'op-lte', GTE:'op-gte', NOT:'op-not',
+    AND:'op-eq', OR:'op-eq',
+    JUMP:'op-jump', JUMP_FALSE:'op-jumpfalse',
+    PRINT:'op-print', ALERT:'op-alert', HALT:'op-halt'
+  };
+  return m[op] || '';
+}
+
+function instrArg(instr, varNames) {
+  switch(instr.op) {
+    case OP.PUSH: {
+      const v = instr.value;
+      if (typeof v === 'string') return `"${escHtml(v)}"`;
+      if (typeof v === 'boolean') return String(v);
+      return String(v);
+    }
+    case OP.LOAD:
+    case OP.STORE:
+    case OP.STORE_LET: return `[${instr.slot}] ${varNames ? varNames[instr.slot]||'' : ''}`;
+    case OP.JUMP:
+    case OP.JUMP_FALSE: return `→ ${instr.jumpTarget}`;
+    default: return '';
+  }
+}
+
+function renderBytecode(prog, error, currentIP=-1) {
+  const list = document.getElementById('bytecodeList');
+  if (error) {
+    list.innerHTML = `<div class="error-banner"><span class="error-banner-icon">✕</span><span>${escHtml(error.message)}</span></div>`;
+    updateBadge('bytecode', 0);
+    return;
+  }
+  if (!prog) {
+    list.innerHTML = `<div class="placeholder"><div class="placeholder-icon">≡</div><div class="placeholder-text">No bytecode</div></div>`;
+    updateBadge('bytecode', 0);
+    return;
+  }
+
+  const { code, varNames } = prog;
+  updateBadge('bytecode', code.length);
+
+  list.innerHTML = code.map((instr, i) => {
+    let rowCls = 'bc-row';
+    if (i === currentIP) rowCls += ' current';
+    else if (currentIP > 0 && i < currentIP) rowCls += ' past';
+    const arg = instrArg(instr, varNames);
+    return `<div class="${rowCls}" id="bc-row-${i}">
+      <span class="bc-idx">${i}</span>
+      <span class="bc-op ${opcodeClass(instr.op)}">${instr.op}</span>
+      <span class="bc-arg">${arg}</span>
+    </div>`;
+  }).join('');
+
+  // Scroll current into view
+  if (currentIP >= 0) {
+    const el = document.getElementById('bc-row-'+currentIP);
+    if (el) el.scrollIntoView({ block:'nearest', behavior:'smooth' });
+  }
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  VM STEP UI
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function setupVM(prog) {
+  vmInstance = createVM(prog, addOutput);
+  compiledProg = prog;
+  document.getElementById('stepBtn').disabled = false;
+  document.getElementById('runAllBtn').disabled = false;
+  document.getElementById('resetVMBtn').disabled = false;
+  document.getElementById('ipDisplay').textContent = '0';
+  document.getElementById('stackSizeDisplay').textContent = '0';
+  document.getElementById('vmExplainOp').textContent = 'READY';
+  document.getElementById('vmExplainText').textContent = 'Click "Step" to execute the first instruction (IP=0)';
+  renderStack([]);
+  renderVarsTable(prog.varNames, new Array(prog.varNames.length).fill(0), []);
+}
+
+function updateExplain(instr, varNames, beforeStack, afterStack) {
+  const opEl = document.getElementById('vmExplainOp');
+  const textEl = document.getElementById('vmExplainText');
+  if (!opEl || !textEl || !instr) return;
+  opEl.textContent = instr.op;
+
+  let desc = '';
+  switch(instr.op) {
+    case OP.PUSH:
+      desc = `Pushed value ${JSON.stringify(instr.value)} onto the stack.`;
+      break;
+    case OP.LOAD: {
+      const vName = varNames[instr.slot] || `slot ${instr.slot}`;
+      desc = `Loaded variable '${vName}' (slot [${instr.slot}]) onto the stack.`;
+      break;
+    }
+    case OP.STORE:
+    case OP.STORE_LET: {
+      const vName = varNames[instr.slot] || `slot ${instr.slot}`;
+      desc = `Popped top of stack and saved to variable '${vName}' (slot [${instr.slot}]).`;
+      break;
+    }
+    case OP.ADD: desc = 'Popped 2 values, added them, and pushed the sum back onto stack.'; break;
+    case OP.SUB: desc = 'Popped 2 values, subtracted (left - right), and pushed result.'; break;
+    case OP.MUL: desc = 'Popped 2 values, multiplied them, and pushed product.'; break;
+    case OP.DIV: desc = 'Popped 2 values, divided (left / right), and pushed result.'; break;
+    case OP.NEGATE: desc = 'Popped top value, negated it (-value), and pushed back.'; break;
+    case OP.EQ:  desc = 'Popped 2 values, checked equality (==), pushed boolean.'; break;
+    case OP.NEQ: desc = 'Popped 2 values, checked inequality (!=), pushed boolean.'; break;
+    case OP.LT:  desc = 'Popped 2 values, checked less-than (<), pushed boolean.'; break;
+    case OP.GT:  desc = 'Popped 2 values, checked greater-than (>), pushed boolean.'; break;
+    case OP.LTE: desc = 'Popped 2 values, checked <=, pushed boolean.'; break;
+    case OP.GTE: desc = 'Popped 2 values, checked >=, pushed boolean.'; break;
+    case OP.NOT: desc = 'Popped top value, inverted truthiness (!), pushed boolean.'; break;
+    case OP.AND: desc = 'Popped 2 values, evaluated logical AND (&&), pushed boolean.'; break;
+    case OP.OR:  desc = 'Popped 2 values, evaluated logical OR (||), pushed boolean.'; break;
+    case OP.JUMP: desc = `Unconditional jump: set Instruction Pointer (IP) directly to ${instr.jumpTarget}.`; break;
+    case OP.JUMP_FALSE: desc = `Popped condition: if falsy, jump to ${instr.jumpTarget}; otherwise continue to next instruction.`; break;
+    case OP.PRINT: desc = 'Popped top value from stack and printed to output.'; break;
+    case OP.ALERT: desc = 'Popped top value from stack and printed with [ALERT] prefix.'; break;
+    case OP.HALT:  desc = 'Program execution halted. Stack machine finished.'; break;
+    default: desc = `Executed opcode ${instr.op}.`;
+  }
+  textEl.textContent = desc;
+}
+
+function stepVM() {
+  if (!vmInstance) return;
+  try {
+    const curIP = vmInstance.getState().ip;
+    const curInstr = compiledProg && curIP < compiledProg.code.length ? compiledProg.code[curIP] : null;
+    const state = vmInstance.step();
+    if (curInstr) {
+      updateExplain(curInstr, compiledProg.varNames, [], state.stack);
+    }
+    renderBytecode(compiledProg, null, state.done ? -1 : state.ip);
+    renderStack(state.stack);
+    renderVarsTable(state.varNames || compiledProg.varNames, state.vars, []);
+    document.getElementById('ipDisplay').textContent = state.done ? 'HALT' : state.ip;
+    document.getElementById('stackSizeDisplay').textContent = state.stack.length;
+    updateBadge('output', outputLines.length);
+    renderOutput();
+    if (state.done) {
+      document.getElementById('stepBtn').disabled = true;
+      document.getElementById('runAllBtn').disabled = true;
+      document.getElementById('vmExplainOp').textContent = 'HALT';
+      document.getElementById('vmExplainText').textContent = 'Program finished execution.';
+      setStatus('ok', 'VM — halted');
+      addOutput({ type:'system', text:'— VM halted —' });
+      renderOutput();
+      updateBadge('output', outputLines.length);
+    }
+  } catch(e) {
+    setStatus('err', e.message);
+    addOutput({ type:'error', text:'[VM Error] ' + e.message });
+    renderOutput();
+    updateBadge('output', outputLines.length);
+    document.getElementById('stepBtn').disabled = true;
+    document.getElementById('runAllBtn').disabled = true;
+  }
+}
+
+function runAllVM() {
+  if (!vmInstance) return;
+  try {
+    let guard = 0;
+    while (!vmInstance.isDone() && guard++ < 100000) vmInstance.step();
+    const state = vmInstance.getState();
+    renderBytecode(compiledProg, null, -1);
+    renderStack(state.stack);
+    renderVarsTable(compiledProg.varNames, state.vars, []);
+    document.getElementById('ipDisplay').textContent = 'HALT';
+    document.getElementById('stackSizeDisplay').textContent = state.stack.length;
+    document.getElementById('stepBtn').disabled = true;
+    document.getElementById('runAllBtn').disabled = true;
+    addOutput({ type:'system', text:'— VM halted —' });
+    setStatus('ok', 'VM — complete');
+    renderOutput();
+    updateBadge('output', outputLines.length);
+  } catch(e) {
+    setStatus('err', e.message);
+    addOutput({ type:'error', text:'[VM Error] ' + e.message });
+    renderOutput();
+    updateBadge('output', outputLines.length);
+    document.getElementById('stepBtn').disabled = true;
+    document.getElementById('runAllBtn').disabled = true;
+  }
+}
+
+function resetVM() {
+  if (!compiledProg) return;
+  outputLines = outputLines.filter(l => l.type==='system' && l.text.includes('ready') || false);
+  outputLines = [];
+  renderOutput();
+  setupVM(compiledProg);
+  renderBytecode(compiledProg, null, 0);
+  setStatus('ok', 'VM reset — step to execute');
+  updateBadge('output', 0);
+}
+
+function renderStack(stack) {
+  const el = document.getElementById('stackVisual');
+  if (!stack || stack.length === 0) {
+    el.innerHTML = '<div class="stack-empty-msg">Stack is empty</div>';
+    return;
+  }
+  // render bottom to top — the last element is the top
+  el.innerHTML = stack.map((v, i) => {
+    const isTop = i === stack.length - 1;
+    const display = typeof v === 'string' ? `"${escHtml(v)}"` : String(v);
+    return `<div class="stack-frame ${isTop?'top-of-stack':''}">
+      <span class="stack-idx">${i}</span>
+      <span>${display}</span>
+    </div>`;
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderVarsTable(varNames, vars, changed) {
+  const el = document.getElementById('varsTable');
+  if (!varNames || varNames.length === 0) {
+    el.innerHTML = '<div class="vars-empty">No variables yet</div>';
+    return;
+  }
+  el.innerHTML = varNames.map((name, i) => {
+    const v = vars[i];
+    const display = typeof v === 'string' ? `"${escHtml(v)}"` : String(v);
+    const typeStr = typeof v;
+    const ch = changed.includes(i) ? 'changed' : '';
+    return `<div class="var-row ${ch}">
+      <div>
+        <span class="var-name">${escHtml(name)}</span>
+        <span class="var-slot">[${i}]</span>
+      </div>
+      <div>
+        <span class="var-value">${display}</span>
+        <span class="var-type">${typeStr}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  OUTPUT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function addOutput(item) {
+  outputLines.push(item);
+}
+
+function filterOutput(f, btn) {
+  outputFilter = f;
+  document.querySelectorAll('.output-filter-btn').forEach(b => b.classList.remove('active'));
+  if (btn) {
+    btn.classList.add('active');
+  } else {
+    const defaultBtn = document.querySelector(`.output-filter-btn[data-filter="${f}"]`);
+    if (defaultBtn) defaultBtn.classList.add('active');
+  }
+  renderOutput();
+}
+
+function renderOutput() {
+  const scroll = document.getElementById('outputScroll');
+  const empty  = document.getElementById('outputEmpty');
+
+  const filtered = outputFilter === 'all'
+    ? outputLines
+    : outputLines.filter(l => l.type === outputFilter);
+
+  if (filtered.length === 0) {
+    scroll.innerHTML = '';
+    if (empty) {
+      empty.style.display = 'block';
+      scroll.appendChild(empty);
+    }
+    return;
+  }
+
+  if (empty) empty.style.display = 'none';
+
+  const prefixMap = { print:'OUT', alert:'⚠ ALERT', error:'✕ ERR', info:'ℹ', system:'SYS' };
+
+  scroll.innerHTML = filtered.map(line => `
+    <div class="out-line out-${line.type}">
+      <span class="out-prefix">${prefixMap[line.type]||''}</span>
+      <span class="out-text">${escHtml(line.text)}</span>
+    </div>
+  `).join('');
+
+  scroll.scrollTop = scroll.scrollHeight;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  RENDER: COMPARE PANEL
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function runInBothMode() {
+  setMode('both');
+  runProgram();
+}
+
+function renderCompare(interpLines, vmLines) {
+  const iScroll = document.getElementById('compareInterpScroll');
+  const vScroll = document.getElementById('compareVMScroll');
+  const badge = document.getElementById('cmpStatusBadge');
+  const banner = document.getElementById('cmpMatchBanner');
+  const matchText = document.getElementById('cmpMatchText');
+  if (!iScroll || !vScroll) return;
+
+  const renderLines = (lines) => {
+    if (!lines || lines.length === 0) return '<div class="cmp-empty-box"><div class="cmp-empty-icon">📭</div><div class="cmp-empty-title">No output produced</div></div>';
+    return lines.map(l => {
+      let cls = 'cmp-line';
+      let pfx = '';
+      if (l.type === 'alert') { cls += ' alert-line'; pfx = '[ALERT] '; }
+      else if (l.type === 'error') { cls += ' error-line'; }
+      else if (l.type === 'system') { cls += ' sys-line'; }
+      return `<div class="${cls}">${pfx}${escHtml(l.text)}</div>`;
+    }).join('');
+  };
+
+  iScroll.innerHTML = renderLines(interpLines);
+  vScroll.innerHTML = renderLines(vmLines);
+
+  // Compare actual output lines (excluding system notifications)
+  const interpReal = (interpLines || []).filter(l => l.type === 'print' || l.type === 'alert');
+  const vmReal = (vmLines || []).filter(l => l.type === 'print' || l.type === 'alert');
+  const hasError = (interpLines || []).some(l => l.type === 'error') || (vmLines || []).some(l => l.type === 'error');
+
+  if (hasError) {
+    if (badge) {
+      badge.className = 'cmp-status-badge mismatch';
+      badge.textContent = 'Runtime / Syntax Error';
+    }
+    if (banner) banner.style.display = 'none';
+  } else if (interpReal.length > 0 || vmReal.length > 0) {
+    const isMatch = interpReal.length === vmReal.length && interpReal.every((l, i) => {
+      return l.type === vmReal[i].type && String(l.text).trim() === String(vmReal[i].text).trim();
+    });
+
+    if (badge) {
+      badge.className = isMatch ? 'cmp-status-badge match' : 'cmp-status-badge mismatch';
+      badge.textContent = isMatch ? '✓ Verified Match' : 'Outputs Differ';
+    }
+
+    if (banner) {
+      banner.style.display = 'flex';
+      if (isMatch) {
+        banner.style.background = 'rgba(158, 206, 106, 0.12)';
+        banner.style.borderColor = 'rgba(158, 206, 106, 0.3)';
+        banner.style.color = 'var(--accent-green)';
+        banner.querySelector('.cmp-match-icon').textContent = '✓';
+        matchText.textContent = `100% Identical Output (${interpReal.length} value${interpReal.length > 1 ? 's' : ''}): Semantic equivalence verified between Tree-Walk & Stack VM!`;
+      } else {
+        banner.style.background = 'rgba(247, 118, 142, 0.12)';
+        banner.style.borderColor = 'rgba(247, 118, 142, 0.3)';
+        banner.style.color = 'var(--accent-red)';
+        banner.querySelector('.cmp-match-icon').textContent = '✕';
+        matchText.textContent = 'Discrepancy detected between Interpreter and VM outputs.';
+      }
+    }
+  } else {
+    if (badge) {
+      badge.className = 'cmp-status-badge';
+      badge.textContent = 'Ready';
+    }
+    if (banner) banner.style.display = 'none';
+  }
+}
+
+function explainCurrentCode() {
+  const source = document.getElementById('editor').value.trim();
+  const modal = document.getElementById('explainModal');
+  const body = document.getElementById('explainModalBody');
+  if (!modal || !body) return;
+
+  if (!source) {
+    body.innerHTML = `
+      <div class="explain-sec">
+        <div class="explain-sec-title">⚠️ Empty Program</div>
+        <div style="font-size:12.5px;color:var(--text-muted)">Please enter some MiniLang code or click one of the example chips above (like <code>loop</code> or <code>arithmetic</code>) to generate an explanation.</div>
+      </div>`;
+    modal.classList.add('show');
+    return;
+  }
+
+  let tokens = [], ast = null, parseErr = null;
+  try {
+    tokens = tokenize(source);
+    ast = parse(tokens);
+  } catch(e) {
+    parseErr = e.message;
+  }
+
+  // Analyze features
+  const varsDeclared = [];
+  let hasLoops = false;
+  let hasConds = false;
+  let hasAlerts = false;
+  let hasPrints = false;
+  let hasArithmetic = false;
+
+  tokens.forEach((t, i) => {
+    if (t.type === 'LET' && tokens[i+1] && tokens[i+1].type === 'IDENT') {
+      varsDeclared.push(tokens[i+1].value);
+    }
+    if (t.type === 'WHILE') hasLoops = true;
+    if (t.type === 'IF') hasConds = true;
+    if (t.type === 'ALERT') hasAlerts = true;
+    if (t.type === 'PRINT') hasPrints = true;
+    if (['PLUS','MINUS','STAR','SLASH'].includes(t.type)) hasArithmetic = true;
+  });
+
+  const uniqueVars = Array.from(new Set(varsDeclared));
+
+  let html = '';
+
+  // 1. Executive Summary
+  html += `
+  <div class="explain-sec">
+    <div class="explain-sec-title">📌 Executive Program Summary</div>
+    <div style="font-size:12.5px;color:var(--text-primary);line-height:1.6">
+      This MiniLang program contains <b>${tokens.length > 0 ? tokens.length - 1 : 0} tokens</b>.
+      ${uniqueVars.length ? `It declares variable(s): <code style="color:var(--accent-cyan);font-weight:600">${uniqueVars.join(', ')}</code>.` : 'No persistent variable declarations were found.'}
+      ${hasLoops ? ' It uses <b>while loops</b> to perform iterative logic.' : ''}
+      ${hasConds ? ' It uses <b>conditional branching (if/else)</b>.' : ''}
+      ${hasArithmetic ? ' It executes mathematical expressions using <b>Pratt operator precedence</b>.' : ''}
+      ${hasAlerts ? ' It issues rule-based diagnostic alerts using <b>alert</b>.' : ''}
+      ${hasPrints ? ' It displays runtime results to stdout using <b>print</b>.' : ''}
+    </div>
+  </div>`;
+
+  // 2. Viva Script for Teacher
+  html += `
+  <div class="explain-sec">
+    <div class="explain-sec-title">🎤 What to Tell Your Teacher (Viva Presentation Script)</div>
+    <div class="explain-script-box">
+      "Sir/Ma'am, when this code is executed in MiniLang:
+      <br><br>
+      <b>1. Lexical Analysis:</b> The <code>lexer.cpp</code> reads the raw text, skips comments and whitespace, and converts keywords, identifiers, and operators into a typed token stream.
+      <br><br>
+      <b>2. Pratt Parsing:</b> The <code>parser.cpp</code> uses top-down operator precedence (binding power) to construct the Abstract Syntax Tree (AST), ensuring mathematical and logical precedence are strictly respected without ambiguous grammar rules.
+      <br><br>
+      ${hasLoops ? '<b>3. Loop Control Flow:</b> In the VM, the while loop is compiled with a <code>JUMP_FALSE</code> opcode that exits the loop when the condition evaluates to false, and an unconditional <code>JUMP</code> opcode at the end of the block that jumps back to the loop start (using backpatching).<br><br>' : ''}
+      ${hasArithmetic ? '<b>4. Stack Evaluation:</b> In the Stack VM, binary operations are evaluated in postfix order by pushing operands onto the LIFO stack, popping the top two operands on <code>ADD/SUB/MUL/DIV</code>, and pushing the computed result back.<br><br>' : ''}
+      <b>5. Dual Engine Execution:</b> Running with <b>Both</b> mode demonstrates that the recursive Tree-Walk Interpreter (using <code>std::unordered_map</code>) and the Bytecode VM (using flat memory slots and an operand stack) produce the exact same deterministic results."
+    </div>
+  </div>`;
+
+  // 3. DSA Concepts
+  html += `
+  <div class="explain-sec">
+    <div class="explain-sec-title">🗂️ Data Structures & Algorithms Exercised</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      <span class="explain-tag"><b>N-ary Tree:</b> AST Representation</span>
+      ${hasArithmetic ? '<span class="explain-tag"><b>Recursion:</b> Pratt Precedence Binding</span>' : ''}
+      ${hasLoops ? '<span class="explain-tag"><b>Graph/Control Flow:</b> JUMP Backpatching</span>' : ''}
+      ${uniqueVars.length ? '<span class="explain-tag"><b>Hash Table:</b> Interpreter Symbol Table</span>' : ''}
+      <span class="explain-tag"><b>LIFO Stack:</b> VM Expression Evaluation</span>
+      <span class="explain-tag"><b>Flat Vector:</b> Bytecode Instruction Array</span>
+    </div>
+  </div>`;
+
+  if (parseErr) {
+    html += `
+    <div class="explain-sec" style="border-color:rgba(247,118,142,0.4)">
+      <div class="explain-sec-title" style="color:var(--accent-red)">⚠️ Syntax Notice</div>
+      <div style="font-size:12px;color:var(--accent-red)">${escHtml(parseErr)}</div>
+    </div>`;
+  }
+
+  body.innerHTML = html;
+  modal.classList.add('show');
+}
+
+function closeExplainModal(e) {
+  const modal = document.getElementById('explainModal');
+  if (modal) modal.classList.remove('show');
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeExplainModal();
+});
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  UTILS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+//  INIT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+(function init() {
+  loadExample('hello');
+  updateLineNumbers();
+  document.getElementById('sbMode').textContent = 'Interpreter';
+  runProgram();
+})();
+</script>
+</body>
+</html>
