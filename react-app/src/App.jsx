@@ -131,7 +131,7 @@ export default function App() {
     }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      runProgram(undefined, { openTerminal: true });
+      runProgram(undefined, { openTerminal: false });
     }
   };
 
@@ -300,7 +300,7 @@ export default function App() {
     }
 
     if (lowerCmd === 'run') {
-      runProgram(undefined, { openTerminal: true });
+      runProgram(undefined, { openTerminal: false });
       return;
     }
 
@@ -395,7 +395,7 @@ export default function App() {
   };
 
   // ─── Run Program ──────────────────────────────────────────────────
-  const runProgram = (sourceCode, { openTerminal = true } = {}) => {
+  const runProgram = (sourceCode, { openTerminal = false } = {}) => {
     const src = (sourceCode !== undefined ? sourceCode : code).trim();
     if (!src) return;
 
@@ -745,7 +745,7 @@ export default function App() {
           <div className="logo">
             <img src="/logo-icon.png" alt="MiniLang" className="logo-icon" />
             <span className="logo-name">MiniLang</span>
-            <span className="logo-tag">— Interactive Playground</span>
+            <span className="logo-tag">- Interactive Playground</span>
           </div>
           <div className="divider-v"></div>
           <span className="badge">v1.0</span>
@@ -771,7 +771,7 @@ export default function App() {
               id="modeBoth"
               onClick={() => {
                 setMode('both');
-                runProgram(undefined, { openTerminal: true });
+                runProgram(undefined, { openTerminal: false });
               }}
             >
               <span className="dot"></span>Both
@@ -921,8 +921,6 @@ export default function App() {
               className={`tab ${activeTab === 'output' ? 'active' : ''}`}
               onClick={() => {
                 setActiveTab('output');
-                setIsTerminalOpen(true);
-                setIsTerminalMinimized(false);
               }}
               id="tab-output"
             >
@@ -974,7 +972,7 @@ export default function App() {
                         id="btnTokensUnique"
                         onClick={() => setTokenViewMode('unique')}
                       >
-                        Unique Tokens (No Repeats)
+                        Unique Tokens
                       </button>
                       <button
                         className={`token-toggle-btn ${tokenViewMode === 'stream' ? 'active' : ''}`}
@@ -1423,7 +1421,7 @@ export default function App() {
                       className="run-both-action-btn"
                       onClick={() => {
                         setMode('both');
-                        runProgram(undefined, { openTerminal: true });
+                        runProgram(undefined, { openTerminal: false });
                       }}
                     >
                       <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor">
@@ -1566,7 +1564,7 @@ export default function App() {
           setTerminalSessions([]);
           setOutputLines([]);
         }}
-        onReRun={() => runProgram(undefined, { openTerminal: true })}
+        onReRun={() => runProgram(undefined, { openTerminal: false })}
         onResizeStart={handleTerminalResizeStart}
         sessions={terminalSessions}
         currentMode={mode}

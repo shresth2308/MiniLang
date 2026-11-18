@@ -2,8 +2,7 @@ import React from "react";
 
 export default function PipelineTab({ onSwitchTab, onSetMode }) {
   return (
-<div className="tab-panel" id="panel-pipeline">
-        <div className="pipeline-scroll">
+    <div className="pipeline-scroll">
           <div className="pipeline-flow">
             {/*  Source  */}
             <div className="pipeline-node">
@@ -122,6 +121,5 @@ export default function PipelineTab({ onSwitchTab, onSetMode }) {
             </div>
           </div>
         </div>
-      </div>
   );
 }
