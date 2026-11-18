@@ -3571,6 +3571,7 @@ function runProgram() {
       const finalVars = interp.run(ast);
       setStatus('ok', 'Interpreter — OK');
       addOutput({ type:'system', text: '— execution complete —' });
+      switchTab('output');
       // Also compile for bytecode view
       try {
         compiledProg = compile(ast);

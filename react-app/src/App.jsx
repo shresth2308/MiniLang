@@ -22,6 +22,7 @@ import {
 } from './engine.js';
 import PipelineTab from './PipelineTab.jsx';
 import ReferenceTab from './ReferenceTab.jsx';
+import Terminal from './Terminal.jsx';
 import './App.css';
 
 export default function App() {
@@ -32,6 +33,14 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('tokens');
   const [status, setStatus] = useState({ state: 'ready', msg: 'Ready' });
   const [activeExample, setActiveExample] = useState('hello');
+
+  // Terminal state
+  const [isTerminalOpen, setIsTerminalOpen] = useState(false);
+  const [isTerminalMinimized, setIsTerminalMinimized] = useState(false);
+  const [isTerminalMaximized, setIsTerminalMaximized] = useState(false);
+  const [terminalHeight, setTerminalHeight] = useState(250);
+  const [terminalSessions, setTerminalSessions] = useState([]);
+  const isResizingRef = useRef(false);
 
   // Tokens state
   const [tokens, setTokens] = useState([]);
@@ -122,7 +131,7 @@ export default function App() {
     }
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      runProgram();
+      runProgram(undefined, { openTerminal: true });
     }
   };
 
@@ -212,6 +221,27 @@ export default function App() {
   const setupVMInstance = (prog) => {
     const inst = createVM(prog, (msg) => {
       setOutputLines((prev) => [...prev, msg]);
+      setTerminalSessions((prev) => {
+        if (prev.length === 0) {
+          return [
+            {
+              id: Date.now(),
+              timestamp: new Date().toLocaleTimeString(),
+              command: 'minilang vm --step',
+              mode: 'vm',
+              lines: [msg],
+              duration: 0.1,
+              success: true
+            }
+          ];
+        }
+        const last = prev[prev.length - 1];
+        const updatedLast = {
+          ...last,
+          lines: [...(last.lines || []), msg]
+        };
+        return [...prev.slice(0, -1), updatedLast];
+      });
     });
     setVmInstance(inst);
     setVmState({
@@ -226,10 +256,157 @@ export default function App() {
     });
   };
 
+  const recordSession = (runMode, lines, success, startTime) => {
+    const elapsed = Math.max(Math.round((performance.now() - startTime) * 10) / 10, 0.1);
+    setTerminalSessions((prev) => [
+      ...prev,
+      {
+        id: Date.now() + Math.random(),
+        timestamp: new Date().toLocaleTimeString(),
+        command: `minilang run --mode=${runMode}`,
+        mode: runMode,
+        lines: [...lines],
+        duration: elapsed,
+        success
+      }
+    ]);
+  };
+
+  const addCustomTerminalSession = (cmd, lines, success) => {
+    setTerminalSessions((prev) => [
+      ...prev,
+      {
+        id: Date.now() + Math.random(),
+        timestamp: new Date().toLocaleTimeString(),
+        command: cmd,
+        mode,
+        lines,
+        duration: 0.1,
+        success
+      }
+    ]);
+  };
+
+  const handleTerminalCommand = (cmdStr) => {
+    const raw = cmdStr.trim();
+    if (!raw) return;
+    const [cmd, ...args] = raw.split(/\s+/);
+    const lowerCmd = cmd.toLowerCase();
+
+    if (lowerCmd === 'clear' || lowerCmd === 'cls') {
+      setTerminalSessions([]);
+      setOutputLines([]);
+      return;
+    }
+
+    if (lowerCmd === 'run') {
+      runProgram(undefined, { openTerminal: true });
+      return;
+    }
+
+    if (lowerCmd === 'exit' || lowerCmd === 'close' || lowerCmd === 'quit') {
+      setIsTerminalOpen(false);
+      return;
+    }
+
+    if (lowerCmd === 'mode') {
+      const targetMode = (args[0] || '').toLowerCase();
+      if (['interpreter', 'vm', 'both'].includes(targetMode)) {
+        setMode(targetMode);
+        addCustomTerminalSession(`mode ${targetMode}`, [
+          { type: 'system', text: `Switched execution mode to '${targetMode}'.` }
+        ], true);
+      } else {
+        addCustomTerminalSession(raw, [
+          { type: 'error', text: `Unknown mode '${args[0]}'. Choose: interpreter, vm, both` }
+        ], false);
+      }
+      return;
+    }
+
+    if (lowerCmd === 'example') {
+      const exName = (args[0] || '').toLowerCase();
+      if (EXAMPLES[exName]) {
+        loadExample(exName);
+        addCustomTerminalSession(`example ${exName}`, [
+          { type: 'system', text: `Loaded '${exName}' example code.` }
+        ], true);
+      } else {
+        addCustomTerminalSession(raw, [
+          { type: 'error', text: `Unknown example '${args[0]}'. Options: ${Object.keys(EXAMPLES).join(', ')}` }
+        ], false);
+      }
+      return;
+    }
+
+    if (lowerCmd === 'step') {
+      if (mode !== 'vm') {
+        setMode('vm');
+      }
+      stepVM();
+      addCustomTerminalSession('step', [
+        { type: 'system', text: 'Stepped 1 VM instruction.' }
+      ], true);
+      return;
+    }
+
+    if (lowerCmd === 'help') {
+      addCustomTerminalSession('help', [
+        { type: 'system', text: 'MiniLang Terminal Commands:' },
+        { type: 'print', text: '  run                  - Compile and execute the editor code' },
+        { type: 'print', text: '  clear                - Clear terminal history' },
+        { type: 'print', text: '  mode <mode>          - Set mode: interpreter | vm | both' },
+        { type: 'print', text: '  example <name>       - Load example (hello, arithmetic, conditionals, loop, sensor, error)' },
+        { type: 'print', text: '  step                 - Step one VM instruction' },
+        { type: 'print', text: '  exit                 - Close terminal drawer' }
+      ], true);
+      return;
+    }
+
+    addCustomTerminalSession(raw, [
+      { type: 'error', text: `Command not found: ${raw}. Type 'help' for available commands.` }
+    ], false);
+  };
+
+  const handleTerminalResizeStart = (e) => {
+    e.preventDefault();
+    isResizingRef.current = true;
+    const startY = e.clientY;
+    const startHeight = terminalHeight;
+
+    const handleMouseMove = (moveEvent) => {
+      if (!isResizingRef.current) return;
+      const deltaY = startY - moveEvent.clientY;
+      const newHeight = Math.min(
+        Math.max(startHeight + deltaY, 130),
+        window.innerHeight * 0.82
+      );
+      setTerminalHeight(newHeight);
+    };
+
+    const handleMouseUp = () => {
+      isResizingRef.current = false;
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+  };
+
   // ─── Run Program ──────────────────────────────────────────────────
-  const runProgram = (sourceCode) => {
+  const runProgram = (sourceCode, { openTerminal = true } = {}) => {
     const src = (sourceCode !== undefined ? sourceCode : code).trim();
     if (!src) return;
+
+    if (openTerminal) {
+      setIsTerminalOpen(true);
+      setIsTerminalMinimized(false);
+    }
+
+    const startTime = performance.now();
+    const currentSessionLines = [];
+    let isSuccess = true;
 
     setOutputLines([]);
     setVmInstance(null);
@@ -244,9 +421,13 @@ export default function App() {
       curTokens = tokenize(src);
       setTokens(curTokens);
     } catch (e) {
+      isSuccess = false;
       setStatus({ state: 'err', msg: 'Lexer error' });
-      setOutputLines([{ type: 'error', text: '[Lexer Error] ' + e.message }]);
+      const errLine = { type: 'error', text: '[Lexer Error] ' + e.message };
+      setOutputLines([errLine]);
+      currentSessionLines.push(errLine);
       setTokens([]);
+      recordSession(mode, currentSessionLines, isSuccess, startTime);
       return;
     }
 
@@ -256,9 +437,13 @@ export default function App() {
       curAst = parse(curTokens);
       setAst(curAst);
     } catch (e) {
+      isSuccess = false;
       setStatus({ state: 'err', msg: 'Parse error' });
-      setOutputLines([{ type: 'error', text: '[Parser Error] ' + e.message }]);
+      const errLine = { type: 'error', text: '[Parser Error] ' + e.message };
+      setOutputLines([errLine]);
+      currentSessionLines.push(errLine);
       setAstError(e);
+      recordSession(mode, currentSessionLines, isSuccess, startTime);
       return;
     }
 
@@ -272,6 +457,7 @@ export default function App() {
         interp.run(curAst);
         outList.push({ type: 'system', text: '— execution complete —' });
         setOutputLines(outList);
+        currentSessionLines.push(...outList);
         setStatus({ state: 'ok', msg: 'Interpreter — OK' });
 
         // Also compile for bytecode and VM tab viewing
@@ -283,8 +469,11 @@ export default function App() {
           setBytecodeError(ce);
         }
       } catch (e) {
+        isSuccess = false;
         setStatus({ state: 'err', msg: e.message });
-        setOutputLines([{ type: 'error', text: '[Runtime Error] ' + e.message }]);
+        const errLine = { type: 'error', text: '[Runtime Error] ' + e.message };
+        setOutputLines([errLine]);
+        currentSessionLines.push(errLine);
       }
     } else if (mode === 'vm') {
       try {
@@ -292,13 +481,19 @@ export default function App() {
         setCompiledProg(prog);
         setupVMInstance(prog);
         setStatus({ state: 'ok', msg: 'Compiled — use Step or Run All' });
-        setOutputLines([
-          { type: 'system', text: '— VM ready — use Step or Run All in Stack Debugger tab —' }
-        ]);
+        const sysLine = {
+          type: 'system',
+          text: '— VM ready — use Step or Run All in Stack Debugger tab —'
+        };
+        setOutputLines([sysLine]);
+        currentSessionLines.push(sysLine);
         setActiveTab('vm');
       } catch (e) {
+        isSuccess = false;
         setStatus({ state: 'err', msg: 'Compiler error' });
-        setOutputLines([{ type: 'error', text: '[Compiler Error] ' + e.message }]);
+        const errLine = { type: 'error', text: '[Compiler Error] ' + e.message };
+        setOutputLines([errLine]);
+        currentSessionLines.push(errLine);
         setBytecodeError(e);
       }
     } else if (mode === 'both') {
@@ -311,6 +506,7 @@ export default function App() {
         interp.run(curAst);
         interpLines.push({ type: 'system', text: '— Interpreter complete —' });
       } catch (e) {
+        isSuccess = false;
         interpLines.push({ type: 'error', text: '[Interpreter Error] ' + e.message });
       }
 
@@ -329,14 +525,19 @@ export default function App() {
         vmLines.push({ type: 'system', text: '— VM halted —' });
         setupVMInstance(prog);
       } catch (e) {
+        isSuccess = false;
         vmLines.push({ type: 'error', text: '[VM Error] ' + e.message });
       }
 
       setCompareResult({ interpLines, vmLines, hasRun: true });
-      setOutputLines([...interpLines, ...vmLines]);
-      setStatus({ state: 'ok', msg: 'Both — complete' });
+      const combined = [...interpLines, ...vmLines];
+      setOutputLines(combined);
+      currentSessionLines.push(...combined);
+      setStatus({ state: isSuccess ? 'ok' : 'err', msg: isSuccess ? 'Both — complete' : 'Errors encountered' });
       setActiveTab('compare');
     }
+
+    recordSession(mode, currentSessionLines, isSuccess, startTime);
   };
 
   // ─── VM Step ──────────────────────────────────────────────────────
@@ -404,7 +605,7 @@ export default function App() {
     setCode(exCode);
     setActiveExample(name);
     setStatus({ state: 'ready', msg: 'Ready' });
-    runProgram(exCode);
+    runProgram(exCode, { openTerminal: isTerminalOpen });
   };
 
   const clearEditor = () => {
@@ -419,6 +620,7 @@ export default function App() {
 
   const clearOutput = () => {
     setOutputLines([]);
+    setTerminalSessions([]);
   };
 
   // ─── Explain Code ─────────────────────────────────────────────────
@@ -480,7 +682,7 @@ export default function App() {
 
   // ─── Run Once On Mount ────────────────────────────────────────────
   useEffect(() => {
-    runProgram(EXAMPLES.hello);
+    runProgram(EXAMPLES.hello, { openTerminal: false });
   }, []);
 
   // ─── Compute Unique Tokens ────────────────────────────────────────
@@ -569,7 +771,7 @@ export default function App() {
               id="modeBoth"
               onClick={() => {
                 setMode('both');
-                runProgram();
+                runProgram(undefined, { openTerminal: true });
               }}
             >
               <span className="dot"></span>Both
@@ -578,7 +780,19 @@ export default function App() {
           <button className="theme-btn" id="themeBtn" onClick={toggleTheme} title="Toggle theme">
             {theme === 'dark' ? '🌙' : '☀️'}
           </button>
-          <button className="run-btn" onClick={() => runProgram()} id="runBtn">
+          <button
+            className={`terminal-toggle-btn ${isTerminalOpen ? 'active' : ''}`}
+            onClick={() => {
+              setIsTerminalOpen((prev) => !prev);
+              setIsTerminalMinimized(false);
+            }}
+            title="Toggle Terminal panel"
+            id="terminalToggleBtn"
+          >
+            <span className="term-btn-icon">&gt;_</span>
+            <span>Terminal</span>
+          </button>
+          <button className="run-btn" onClick={() => runProgram(undefined, { openTerminal: true })} id="runBtn">
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
               <path d="M2 1.5l9 4.5-9 4.5V1.5z" />
             </svg>
@@ -705,7 +919,11 @@ export default function App() {
             </div>
             <div
               className={`tab ${activeTab === 'output' ? 'active' : ''}`}
-              onClick={() => setActiveTab('output')}
+              onClick={() => {
+                setActiveTab('output');
+                setIsTerminalOpen(true);
+                setIsTerminalMinimized(false);
+              }}
               id="tab-output"
             >
               <span className="tab-icon">❯</span> Output
@@ -1205,7 +1423,7 @@ export default function App() {
                       className="run-both-action-btn"
                       onClick={() => {
                         setMode('both');
-                        runProgram();
+                        runProgram(undefined, { openTerminal: true });
                       }}
                     >
                       <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor">
@@ -1331,6 +1549,30 @@ export default function App() {
           </div>
         </div>
       </div>
+
+      {/* ══════════════════════ TERMINAL DRAWER ══════════════════════ */}
+      <Terminal
+        isOpen={isTerminalOpen}
+        isMinimized={isTerminalMinimized}
+        isMaximized={isTerminalMaximized}
+        height={terminalHeight}
+        onClose={() => setIsTerminalOpen(false)}
+        onToggleMinimize={() => setIsTerminalMinimized((prev) => !prev)}
+        onToggleMaximize={() => {
+          setIsTerminalMaximized((prev) => !prev);
+          setIsTerminalMinimized(false);
+        }}
+        onClear={() => {
+          setTerminalSessions([]);
+          setOutputLines([]);
+        }}
+        onReRun={() => runProgram(undefined, { openTerminal: true })}
+        onResizeStart={handleTerminalResizeStart}
+        sessions={terminalSessions}
+        currentMode={mode}
+        onExecuteCommand={handleTerminalCommand}
+        status={status}
+      />
 
       {/* ══════════════════════ EXPLAIN CODE MODAL ══════════════════════ */}
       <div
@@ -1478,6 +1720,18 @@ export default function App() {
         <span id="sbTokens">
           {validTokens.length} token{validTokens.length !== 1 ? 's' : ''}
         </span>
+        <span className="sb-sep">·</span>
+        <div
+          className="sb-item sb-terminal-btn"
+          onClick={() => {
+            setIsTerminalOpen((prev) => !prev);
+            setIsTerminalMinimized(false);
+          }}
+          title="Toggle Terminal panel"
+        >
+          <span className="sb-term-icon">&gt;_</span>
+          <span>Terminal {isTerminalOpen ? (isTerminalMinimized ? '▲' : '▼') : '▲'}</span>
+        </div>
       </div>
     </>
   );
