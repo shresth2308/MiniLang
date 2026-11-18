@@ -4,6 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>MiniLang — Interactive Playground</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+<link rel="shortcut icon" href="favicon.ico" />
 <style>
 /* ═══════════════════════════════════════════════════════════════
    DESIGN TOKENS
@@ -161,16 +165,12 @@ body {
 .logo-icon {
   width: 28px;
   height: 28px;
-  background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
   border-radius: 7px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
-  font-family: var(--font-mono);
-  color: #fff;
-  font-weight: 800;
   flex-shrink: 0;
+  object-fit: cover;
 }
 
 .logo-name { color: var(--text-primary); }
@@ -2231,7 +2231,7 @@ body {
 <header class="topbar">
   <div class="topbar-left">
     <div class="logo">
-      <div class="logo-icon">ml</div>
+      <img src="logo-icon.png" alt="MiniLang" class="logo-icon" />
       <span class="logo-name">MiniLang</span>
       <span class="logo-tag">— Interactive Playground</span>
     </div>

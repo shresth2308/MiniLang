@@ -743,7 +743,7 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-left">
           <div className="logo">
-            <div className="logo-icon">ml</div>
+            <img src="/logo-icon.png" alt="MiniLang" className="logo-icon" />
             <span className="logo-name">MiniLang</span>
             <span className="logo-tag">— Interactive Playground</span>
           </div>
