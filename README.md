@@ -1,7 +1,7 @@
 # MiniLang
 
 A lightweight, rule-based scripting language, compiler, and bytecode virtual machine written in C++17.  
-Built for **JIIT DSA Design Lab (Course 25B17CI578)** by **Shresth Mishra** & **Arushi Jain**.
+Built for **JIIT DSA Design Lab (Course 25B17CI578)** by **Shresth Mishra**.
 
 > 📖 **Full Technical Architecture Document:** See [ARCHITECTURE.md](file:///Users/shresth_mishra_/Downloads/MINILANG/ARCHITECTURE.md) for complete in-depth compiler theory, Pratt parsing algorithm, complexity analysis, instruction set reference, and teacher viva Q&A.
 
@@ -24,13 +24,13 @@ Built for **JIIT DSA Design Lab (Course 25B17CI578)** by **Shresth Mishra** & **
 ```
 MINILANG/
 ├── src/
-│   ├── lexer.h / lexer.cpp         ← Lexical tokeniser with lookahead (Shresth)
-│   ├── parser.h / parser.cpp       ← Pratt Parser + AST builder (Shresth)
-│   ├── ast.h                       ← AST node struct definitions (Shresth)
-│   ├── interpreter.h / .cpp        ← Tree-walk interpreter (Arushi)
-│   ├── compiler.h / compiler.cpp   ← Bytecode compiler & slot allocator (Arushi)
-│   ├── vm.h / vm.cpp               ← Stack-based bytecode Virtual Machine (Arushi)
-│   └── main.cpp                    ← CLI entry point (Shared)
+│   ├── lexer.h / lexer.cpp         ← Lexical tokeniser with lookahead
+│   ├── parser.h / parser.cpp       ← Pratt Parser + AST builder
+│   ├── ast.h                       ← AST node struct definitions
+│   ├── interpreter.h / .cpp        ← Tree-walk interpreter
+│   ├── compiler.h / compiler.cpp   ← Bytecode compiler & slot allocator
+│   ├── vm.h / vm.cpp               ← Stack-based bytecode Virtual Machine
+│   └── main.cpp                    ← CLI entry point
 ├── examples/
 │   ├── hello.ml                    ← Basic printing
 │   ├── arithmetic.ml               ← Operator precedence evaluation
@@ -147,7 +147,6 @@ if (temperature > 40) {
 
 ---
 
-## 👥 Contributors
+## 👤 Author
 
-* **Shresth Mishra** — Lexer, Pratt Parser, AST Design, Unified CLI, UI Playground
-* **Arushi Jain** — Tree-Walk Interpreter, Bytecode Compiler, Stack Virtual Machine
+* **Shresth Mishra** — Lexer, Pratt Parser, AST Design, Tree-Walk Interpreter, Bytecode Compiler, Stack Virtual Machine, Unified CLI, UI Playground
